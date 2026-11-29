@@ -133,10 +133,10 @@
       const raw = JSON.parse(get("stats") || "{}");
       return {
         visited: new Set(Array.isArray(raw.visited) ? raw.visited : []),
-        clues: new Set(Array.isArray(raw.clues) ? raw.clues : []),
-        check: new Set(Array.isArray(raw.check) ? raw.check : []),
+        clues: new Set((Array.isArray(raw.clues) ? raw.clues : []).filter(k => raw.ruleVersion === 2 || !["s09-relay","s14-dossier","s22-checks"].includes(k))),
+        check: new Set((Array.isArray(raw.check) ? raw.check : []).filter(k => raw.ruleVersion === 2 || k !== "s22-checks")),
         arch: new Set(Array.isArray(raw.arch) ? raw.arch : []),
-        text: new Set(Array.isArray(raw.text) ? raw.text : []),
+        text: new Set((Array.isArray(raw.text) ? raw.text : []).filter(k => raw.ruleVersion === 2 || !["s09","s14"].includes(k))),
         faith: new Set(Array.isArray(raw.faith) ? raw.faith : []),
         tickets: raw.tickets && typeof raw.tickets === "object" ? raw.tickets : {}
       };
@@ -150,6 +150,17 @@
   const CURATED_ROUTE = ["four", "kalama", "evidence", "transmission", "history", "texts", "chan"];
   const CLUE_LABELS = {
     "s01-compare": "門口查證原則：不看身分先比對經律",
+    "s02-drum": "兩種古鼓譬喻：修補方式不同，提醒傳承改變",
+    "s05-mirror": "行為反省：預防傷害與事後修正不可混為一談",
+    "s08-compare": "考古資料比較：文物年代、照片年代與可證範圍",
+    "s13-pairs": "早期思想與後來哲學系統的雙層對照",
+    "s15-adaptation": "文化適應：分辨早期已有的做法與後來制度改變",
+    "s18-archive": "異地抄本保存實驗：現存文獻不等於曾經全部文獻",
+    "s10-compare": "歷史地圖：並行發展不等於一條師承線",
+    "s12-compare": "南傳制度的三寺並立與跨國受戒史料比較",
+    "s19-compare": "日本寺院：國家法令與宗派戒律分層比較",
+    "s20-chronology": "女眾受戒：分清四個歷史階段及傳承限制",
+    "s21-photo": "臺灣照片：拍攝年代不等於組織創立年代",
     "s03-observe": "長時間言行觀察（不靠臆測內心）",
     "s04-pin": "伽藍經天平：先擱置單一傳聞再檢驗結果",
     "s06-dir": "生活檢驗尺與歷史測年分開看",
@@ -206,12 +217,17 @@
     const inCurated = mode === "curated" && cIdx >= 0;
     const stepVal = inCurated ? (cIdx + 1) : stNum;
     const interactedCount = stats.check.size + stats.arch.size + stats.text.size + stats.faith.size;
-    const targetClues = inCurated ? CURATED_ROUTE.length : 16;
-    const pct = Math.min(100, Math.round((stats.clues.size / targetClues) * 100));
+    // Progress is unique clue-bearing stations, not the number of collected cards.
+    const eligible = inCurated ? ["01","04","07","09","10","14","16"] : ["01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21","22"];
+    const reached = new Set([...stats.clues].map(cid => /^s(\d{2})-/.exec(cid)?.[1]).filter(n => eligible.includes(n)));
+    const pct = Math.round(reached.size / eligible.length * 100);
 
     const sp = $("#hud-step-pill"), tf = $("#hud-track-fill"), wk = $("#hud-walker"), cp = $("#hud-clue-pill");
     if (sp) sp.textContent = inCurated ? ("位置｜精選 " + stepVal + "／7 站") : ("位置｜第 " + String(stNum).padStart(2, "0") + "／22 站");
-    if (tf) tf.style.width = pct + "%";
+    if (tf) {
+      tf.style.width = pct + "%";
+      if (tf.parentElement) tf.parentElement.title = "目前路線中已取得線索的站數：" + reached.size + "／" + eligible.length + "（不等於全部閱讀或學術驗收）";
+    }
     if (wk) wk.style.left = Math.max(4, Math.min(94, pct)) + "%";
     if (cp) cp.textContent = "實作 " + interactedCount + " · 線索 " + stats.clues.size;
 
@@ -243,6 +259,7 @@
 
   function saveStats() {
     put("stats", JSON.stringify({
+      ruleVersion: 2,
       visited: [...stats.visited],
       clues: [...stats.clues],
       check: [...stats.check],
@@ -388,42 +405,45 @@
   (() => {
     const contexts = {
       canon: {
-        kind: "古代原典情境 × 多步驟經律查證台（DN 16 / DA 2 / AN 4.180 / SF 245）",
+        kind: "古代故事｜依早期經典改編",
         v1: { lbl: "1. 親自聽佛說的來客", sub: "「我當面從世尊聽受！」", tag: "1. 親自聽說的來客", quote: "第一位來客說：「這是我從佛陀親自聽來的教法，這是法、這是律、這是導師教誡！」", ok: "不能直接照收，也不必先起嗔否定；要記清楚詞句，放到經（Sutta）與律（Vinaya）面前核對。" },
         v2: { lbl: "2. 某處合住僧團所傳", sub: "「某處有長老的僧團這樣持誦！」", tag: "2. 來自某處合住僧團（saṅgha）的來客", quote: "第二位來客說：「這段教法是某處由長老與和合僧眾共同組成的僧團所公認傳誦的！」", ok: "合住僧團（saṅgha）的共識一樣不能跳過核對步驟，仍需放進經與律裡逐字查驗。" },
-        v3: { lbl: "3. 多位通達經律長老", sub: "「多位通達經律者一致這樣教！」", tag: "3. 多位長老（sambahulā therā）共同傳承的來客", quote: "第三位來客說：「某處有許多熟習經律的長老（巴利本併列 mātikā 論母，漢譯 DA 2 則作持法、持律、持律儀者）一致這樣教導！」", ok: "多位長老一致傳誦，依然不是直接放行的免檢票；照樣要先翻閱經與律證據再判斷。" },
-        v4: { lbl: "4. 一位通達經律長老", sub: "「一位多聞持法持律的長老這樣說！」", tag: "4. 推舉一位通達經律長老的來客", quote: "第四位來客說：「某處有一位多聞、精熟經法與戒行的一位長老親自如此傳授！」", ok: "單憑一位長老聲望同樣不能省略程序，必須比對經與律後再下判斷。" }
+        v3: { lbl: "3. 多位通達經律長老", sub: "「多位通達經律者一致這樣教！」", tag: "3. 多位長老（sambahulā therā）共同傳承的來客", quote: "第三位來客說：「好幾位熟讀經典、熟悉出家規矩的長老都這樣教！」", ok: "多位長老一致傳誦，依然不是直接放行的免檢票；照樣要先翻閱經與律證據再判斷。" },
+        v4: { lbl: "4. 一位通達經律長老", sub: "「一位多聞持法持律的長老這樣說！」", tag: "4. 推舉一位通達經律長老的來客", quote: "第四位來客說：「我親自跟一位熟讀經典、懂得戒律的長老學到這句話！」", ok: "單憑一位長老聲望同樣不能省略程序，必須比對經與律後再下判斷。" }
       },
       modern: {
-        kind: "現代虛構教學模擬｜以下四種當代情境僅作類比示範（非原經文記載角色）",
+        kind: "現代虛構｜群組裡流傳的名師語錄",
         v1: { lbl: "1. 群組「親耳轉述」", sub: "「我昨晚親自聽老師這樣講！」", tag: "現代模擬 1｜群組轉傳親耳聽見", quote: "群友在訊息寫道：「昨晚講座我就在現場親耳聽到老師這樣說！」（虛構教學案例）", ok: "就算轉述者人在現場，也可能記錯脈絡或斷章取義；還是要先打開原典與紀錄查對。" },
         v2: { lbl: "2. 整個讀書會背書", sub: "「我們整個共修團體都這樣流傳！」", tag: "現代模擬 2｜整個共修團體集體背書", quote: "朋友說：「我們整個讀書會與和合團體幾十個人都一致認定這張語錄！」（虛構教學案例）", ok: "很多人一起這樣念或共信，依然不代表它合乎古經記載，一樣要點開證據逐字比對。" },
         v3: { lbl: "3. 數位資深版主一致推薦", sub: "「幾位很資深的前輩合議認可！」", tag: "現代模擬 3｜多位資深前輩共同推薦", quote: "論壇貼文說：「多位讀過很多部大經、整理筆記的資深長輩都共同核准這段說法！」（虛構教學案例）", ok: "多位前輩共同推薦時，依然要親自打開原始經典證據核對，不拿頭銜取代證據。" },
-        v4: { lbl: "4. 單一名家講者名義", sub: "「某位很通曉經律的大講者這樣解釋！」", tag: "現代模擬 4｜推舉一位著名講者權威", quote: "轉貼圖卡寫：「那位演講受歡迎、熟讀經書的大講者都肯定這句話！」（虛構教學案例）", ok: "再敬重講者，也應該親自核對原始出處與條文邊界再下判斷。" }
+        v4: { lbl: "4. 單一名家講者名義", sub: "「某位很通曉經律的大講者這樣解釋！」", tag: "現代模擬 4｜推舉一位著名講者權威", quote: "群組轉貼：「流量大師說過！有一百萬人追蹤呢，還需要查嗎？」（虛構教學案例）", ok: "再敬重講者，也應該親自核對原始出處與條文邊界再下判斷。" }
       }
     };
     const cases = {
       caseA: {
         title: "案卷甲",
-        claim: "待查宣稱（案卷甲）：「一切因緣和合的事物（諸行）都在變化無常、無固定獨立自我；觀察無常與無執能遠離苦患。」",
-        sutta: "已核對原文 ① 巴利《相應部》SN 22.59：「Rūpaṁ, bhikkhave, anattā… yaṁ aniccaṁ taṁ dukkhaṁ」 ② 漢譯《雜阿含》SA 34（T02, 7c15）：「色非有我。若色有我者，不應於色病苦生。」（與無常、非我核心教法相合）",
-        vinaya: "戒行與版本邊界：引導人減少執著與貪愛、不傷自他；同時須記住 DN 16 所指「sutta」為早期核心法義綱要，而非後代全部印刷大藏經。",
+        claim: "待查宣稱（案卷甲）：「身體、感受等身心經驗，不是能任意掌控的永恆自我。」",
+        sutta: "巴利《相應部》SN 22.59 §2.1 原文：“Rūpaṁ, bhikkhave, anattā.（本館意譯：色身非我。）此經接著逐一討論身心五蘊。可從漢譯《雜阿含》SA 34 另作對讀。",
+        vinaya: "本案是教義宣稱，不是特定違戒行為，不能假造戒條來證明無我。DN 16 §4.8.5 原文：Anabhinanditvā appaṭikkositvā tāni padabyañjanāni sādhukaṁ uggahetvā sutte osāretabbāni, vinaye sandassetabbāni.（本館意譯：記清字句，對照經與律。）",
+        linksS: [["SN 22.59 原典","https://suttacentral.net/sn22.59/pli/ms#2.1"],["SA 34 對讀入口","https://suttacentral.net/sa34"]], linksV: [["DN 16 查證規則","https://suttacentral.net/dn16/pli/ms#4.8.5"]],
         expected: "align",
-        note: "核對過 SN 22.59 / SA 34 原文與無害界線後，可合理判為「與早期公認經律核心相合」。"
+        note: "SN 22.59 支持非我的方向；這是教義相容性練習，不表示每個字都是佛陀原話。"
       },
       caseB: {
         title: "案卷乙",
         claim: "待查宣稱（案卷乙）：「只要繳錢供養並宰殺牲畜獻祭，就算平時欺騙害人，也能靠儀式一次買斷惡業。」",
-        sutta: "已核對原文 ① 巴利《增支部》AN 3.65：「貪（lobha）、瞋（dosa）、癡（moha）生起即帶來損害，應靠親自觀察斷除，不憑傳言或儀式免除。」 ② 《中部》MN 95 強調檢驗言行清淨，而非金錢獻祭。",
-        vinaya: "戒行與版本邊界：直接違背早期出家與在家居士「不殺生、不偷盜、不妄語」與業報自我負責原則。",
+        sutta: "巴利《相應部》SN 42.6 §5.5 原文：api nu sā puthusilā mahato janakāyassa āyācanahetu vā thomanahetu vā pañjalikā anuparisakkanahetu vā ummujjeyya vā uplaveyya vā thalaṁ vā uplaveyyā”ti?（本館意譯：眾人祈求，能讓沉石浮出水面嗎？）經中以沉石譬喻行為及後果，不支持以祈禱取代自己的行為。",
+        vinaya: "巴利比丘律波逸提第61條 §1.16.1 原文：“Yo pana bhikkhu sañcicca pāṇaṁ jīvitā voropeyya, pācittiyan”ti.（本館意譯：比丘故意殺害生命，犯波逸提。）此條是出家戒，不直接判處在家人；另須比較在家倫理及業報教導。",
+        linksS: [["SN 42.6 原典","https://suttacentral.net/sn42.6/pli/ms#5.5"]], linksV: [["比丘波逸提61 原典","https://suttacentral.net/pli-tv-bu-vb-pc61/pli/ms#1.16.1"]],
         expected: "conflict",
-        note: "核對 AN 3.65 與戒行原則後，應冷靜放下，不採信「花錢殺牲抵罪」的說法。"
+        note: "核對 SN 42.6 與比丘律波逸提61後，應冷靜放下，不採信「花錢殺牲抵罪」的說法。"
       },
       caseC: {
         title: "案卷丙",
         claim: "待查宣稱（案卷丙）：「網路圖卡印著佛陀名號說：『每個月圓夜面朝東方喝溫水能延年二十歲』，但未附任何經名與卷頁。」",
-        sutta: "已核對檢索範圍：比對 SuttaCentral 巴利尼柯耶與 CBETA 漢譯《阿含部》常用經典目錄，找不到任何記載該句的出處。",
-        vinaya: "證據與範圍邊界：喝溫水雖不直接犯傷人戒，但『出處未證實』不等於『佛陀說過』——這屬於目前缺乏文本根據、無法證實的宣稱，應誠實保留（INSUFFICIENT_DATA）。",
+        sutta: "虛構圖卡沒有經名、原語、譯者或段落。本遊戲未提供可核對原文；不能聲稱已搜尋完所有佛典，也不能證明這句話不存在。",
+        vinaya: "本案沒有可辨識的戒律出處。喝溫水本身與證明延壽二十年是不同主張；沒有違戒證據並不表示此說是佛說。",
+        linksS: [["查詢經典","https://suttacentral.net/"]], linksV: [["DN 16 查證方法","https://suttacentral.net/dn16"]],
         expected: "insufficient",
         note: "因為沒有可核對的早期經律出處，誠實標記「證據不足、暫不歸入佛說」是正確做法；你也可以隨時切回其他案卷修改判斷。"
       }
@@ -432,14 +452,15 @@
     const STATE_LABEL = {
       UNTOUCHED: "尚未聽取",
       HEARD: "已站前陳述",
-      PROPOSED: "暫猜未查（無效 ✓）",
+      PROPOSED: "暫時猜想，尚未核實",
       EVIDENCE_VIEWED: "正查經律原文",
       COMPLETED: "查證完成 ✓"
     };
-    const vState = { v1: "HEARD", v2: "UNTOUCHED", v3: "UNTOUCHED", v4: "UNTOUCHED" };
-    const vAction = { v1: null, v2: null, v3: null, v4: null };
-    const completedVisitors = new Set();
+    const newContextState = () => ({ vState: { v1: "HEARD", v2: "UNTOUCHED", v3: "UNTOUCHED", v4: "UNTOUCHED" }, vAction: { v1: null, v2: null, v3: null, v4: null }, completedVisitors: new Set() });
+    let states = { canon: newContextState(), modern: newContextState() };
     let curCtx = "canon", curV = "v1", curCase = null;
+    let { vState, vAction, completedVisitors } = states.canon;
+    const selectContext = key => { curCtx = key; ({ vState, vAction, completedVisitors } = states[key]); };
     let suttaDrawerOpened = false, vinayaDrawerOpened = false, didCaseJudge = false;
 
     const kindEl = $("#s01-scene-kind"), vText = $("#s01-visitor-text"), vOut = $("#s01-result"), vCount = $("#s01-progress");
@@ -448,6 +469,23 @@
     const tSutTxt = $("#s01-tray-sutta-txt"), tVinTxt = $("#s01-tray-vinaya-txt");
     const evSutta = $("#s01-ev-sutta"), evVinaya = $("#s01-ev-vinaya"), judgeOut = $("#s01-judge-out");
 
+    const clearEvidence = () => {
+      curCase = null; suttaDrawerOpened = false; vinayaDrawerOpened = false; didCaseJudge = false;
+      if (evSutta) evSutta.open = false;
+      if (evVinaya) evVinaya.open = false;
+      allNodes("[data-s01case],[data-s01judge]").forEach(x => x.setAttribute("aria-pressed", "false"));
+      for (const id of ["#s01-case-sutta","#s01-case-vinaya"]) { const el = $(id); if (el) el.textContent = "先選一張待查說法。"; }
+      if ($("#s01-case-claim")) $("#s01-case-claim").textContent = "選一張說法紙條，翻開兩份證據，再決定你會怎麼處理。";
+      if (judgeOut) judgeOut.textContent = "這次尚未查閱證據。";
+    };
+    const paintEvidence = (id, text, links) => {
+      const el = $(id); if (!el) return;
+      el.textContent = text;
+      for (const [label,url] of links || []) {
+        const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = label;
+        el.append(document.createElement("br"), a);
+      }
+    };
     const bothDrawersRead = () => Boolean(curCase && suttaDrawerOpened && vinayaDrawerOpened);
     const maybeCompleteVisitor = () => {
       if (vAction[curV] === "check" && bothDrawersRead() && didCaseJudge) {
@@ -461,6 +499,8 @@
       const ctx = contexts[curCtx] || contexts.canon;
       const v = ctx[curV] || ctx.v1;
       if (kindEl) kindEl.textContent = ctx.kind;
+      $("#four .s01-visitor-stage")?.setAttribute("data-context", curCtx);
+      $("#four .story-stage")?.setAttribute("data-active-visitor",curV);
       allNodes("[data-s01ctx]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s01ctx === curCtx)));
       ["v1", "v2", "v3", "v4"].forEach(k => {
         if ($("#s01-lbl-" + k)) $("#s01-lbl-" + k).textContent = ctx[k].lbl;
@@ -472,6 +512,8 @@
         if (fig) {
           fig.classList.toggle("is-active", k === curV);
           fig.dataset.state = st;
+          fig.setAttribute("aria-pressed",String(k===curV));
+          fig.setAttribute("aria-label","請"+ctx[k].lbl+"上前");
         }
         const figst = $("#s01-figst-" + k);
         if (figst) figst.textContent = STATE_LABEL[st] || st;
@@ -505,17 +547,19 @@
         vOut.dataset.tone = "good";
         vOut.textContent = "步驟 2 已解鎖！" + ctx[curV].ok + " 請在下方挑一宗案卷（甲／乙／丙），親自打開「2a 公認經典」與「2b 戒律原則」雙抽屜後再做結論。";
       }
-      maybeCompleteVisitor();
-      renderV(vState[curV] === "COMPLETED" ? "段階完成：已完成經律原文核對並判斷 ✓" : "段階：正比對經與律原文（需展開雙抽屜後判斷）");
+      if (slipCard && !reducedMotion() && slipCard.animate) slipCard.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY(8px)",opacity:.65},{transform:"translateY(0)",opacity:1}],{duration:360,easing:"ease-out"});
+      renderV(vState[curV] === "COMPLETED" ? "這位來客曾完成一宗查證" : "紙條已送到查證桌，打開兩份證據再決定");
     };
 
     allNodes("[data-s01ctx]").forEach(b => b.addEventListener("click", () => {
-      curCtx = b.dataset.s01ctx === "modern" ? "modern" : "canon";
+      const next = b.dataset.s01ctx === "modern" ? "modern" : "canon";
+      if (next !== curCtx) { selectContext(next); clearEvidence(); }
+      if(vState[curV]==="UNTOUCHED")vState[curV]="HEARD";
       renderV("已切換情境：" + (curCtx === "canon" ? "古代原典記載" : "現代教學模擬"));
     }));
 
     allNodes("[data-visitor]").forEach(b => b.addEventListener("click", () => {
-      curV = b.dataset.visitor;
+      if (curV !== b.dataset.visitor) { curV = b.dataset.visitor; clearEvidence(); }
       if (vState[curV] === "UNTOUCHED") vState[curV] = "HEARD";
       if (vOut) {
         vOut.dataset.tone = "";
@@ -528,6 +572,7 @@
       const act = b.dataset.vaction;
       const ctx = contexts[curCtx] || contexts.canon;
       if (act === "believe") {
+        clearEvidence();
         vAction[curV] = "believe";
         vState[curV] = "PROPOSED";
         completedVisitors.delete(curV);
@@ -536,8 +581,9 @@
           vOut.textContent = "你先選擇「相信身分」——這只算暫時猜想（不會標記為已查 ✓）！四大教法提醒「勿即讚歎」，隨時可以改選「送經律查證台」重新核對。";
         }
         recordTicket("s01-believe", "第 01 關・四大教法", "聽到親見或長老僧團轉述，能直接省略比對嗎？", "直接相信來客並收下（尚未比對經律）", "四大教法規則是『勿即讚歎、勿即斥責』，必須先比對公認經（Sutta）與律（Vinaya）。", ctx[curV].ok);
-        renderV("段階：暫憑身分相信（尚未查證，未過關）");
+        renderV("進度：暫憑身分相信（尚未查證，未過關）");
       } else if (act === "reject") {
+        clearEvidence();
         vAction[curV] = "reject";
         vState[curV] = "PROPOSED";
         completedVisitors.delete(curV);
@@ -545,7 +591,7 @@
           vOut.dataset.tone = "rethink";
           vOut.textContent = "你先選擇「直接斥回」——同樣不會標記為已查 ✓！規則提醒「既不立刻讚歎，也不立刻斥責」，可以改把字句送經律工作台檢查。";
         }
-        renderV("段階：暫憑直覺斥回（尚未查證，未過關）");
+        renderV("進度：暫憑直覺斥回（尚未查證，未過關）");
       } else {
         promoteToEvidenceStage();
       }
@@ -557,6 +603,15 @@
     });
     slipCard?.addEventListener("dragend", () => slipCard.classList.remove("is-dragging"));
     slipCard?.addEventListener("click", () => promoteToEvidenceStage());
+    slipCard?.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); promoteToEvidenceStage(); } });
+    for (const key of ["v1","v2","v3","v4"]) {
+      const actor = $("#s01-fig-"+key);
+      if (!actor) continue;
+      actor.setAttribute("role","button"); actor.tabIndex = 0;
+      const choose = () => document.querySelector('[data-visitor="'+key+'"]')?.click();
+      actor.addEventListener("click",choose);
+      actor.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose();}});
+    }
     [tSut, tVin].forEach(tray => {
       tray?.addEventListener("dragover", ev => { ev.preventDefault(); tray.classList.add("is-active"); });
       tray?.addEventListener("drop", ev => { ev.preventDefault(); promoteToEvidenceStage(); });
@@ -576,10 +631,10 @@
       allNodes("[data-s01case]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       allNodes("[data-s01judge]").forEach(x => x.setAttribute("aria-pressed", "false"));
       if ($("#s01-case-claim")) $("#s01-case-claim").textContent = c.claim;
-      if ($("#s01-case-sutta")) $("#s01-case-sutta").textContent = c.sutta;
-      if ($("#s01-case-vinaya")) $("#s01-case-vinaya").textContent = c.vinaya;
+      paintEvidence("#s01-case-sutta", c.sutta, c.linksS);
+      paintEvidence("#s01-case-vinaya", c.vinaya, c.linksV);
       if (judgeOut) judgeOut.textContent = "已載入" + c.title + "！請先親自點開上方 2a（公認經典）與 2b（戒律原則）兩個抽屜閱讀，再於下方選擇你的結論。";
-      renderV("段階：已載入" + c.title + "（待開啟經律雙抽屜）");
+      renderV("進度：已載入" + c.title + "（待開啟經律雙抽屜）");
     }));
 
     const onDrawerToggle = () => {
@@ -592,7 +647,7 @@
           ? "✓ 你已親手閱讀完「經」與「律」兩個證據抽屜，現在可以選擇下方結論（也可隨時修改答案）！"
           : "已查看部分證據；請確認 2a 經典與 2b 戒律兩個抽屜都已點開閱讀。";
       }
-      renderV(bothDrawersRead() ? "段階：雙證據抽屜已閱，可下判斷" : "段階：尚缺另一項證據抽屜");
+      renderV(bothDrawersRead() ? "進度：雙證據抽屜已閱，可下判斷" : "進度：尚缺另一項證據抽屜");
     };
     evSutta?.addEventListener("toggle", onDrawerToggle);
     evVinaya?.addEventListener("toggle", onDrawerToggle);
@@ -611,22 +666,21 @@
         // User inspected case drawers directly, record visitor action cleanly as checking on the desk
         vAction[curV] = "check";
       }
-      didCaseJudge = true;
       allNodes("[data-s01judge]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       const c = cases[curCase];
       const matched = pick === c.expected;
+      didCaseJudge = matched;
       if (judgeOut) {
         judgeOut.textContent = (matched ? "✓ 你做出了與證據一致的判斷：" : "你可以隨時修改這項判斷，對照看看原因：") + c.note;
       }
-      maybeCompleteVisitor();
-      renderV("段階：" + c.title + "查證與判斷完成 ✓");
+      if (matched) maybeCompleteVisitor();
+      else { vState[curV] = "EVIDENCE_VIEWED"; completedVisitors.delete(curV); }
+      renderV(matched ? "查證完成：已按這組證據做出判斷 ✓" : "已提出判斷，仍可返回證據重新比較");
     }));
 
     $("#s01-reset")?.addEventListener("click", () => {
-      curCtx = "canon"; curV = "v1"; curCase = null;
-      suttaDrawerOpened = false; vinayaDrawerOpened = false; didCaseJudge = false;
-      completedVisitors.clear();
-      ["v1", "v2", "v3", "v4"].forEach(k => { vState[k] = k === "v1" ? "HEARD" : "UNTOUCHED"; vAction[k] = null; });
+      states = { canon: newContextState(), modern: newContextState() };
+      selectContext("canon"); curV = "v1"; clearEvidence();
       if (evSutta) evSutta.open = false;
       if (evVinaya) evVinaya.open = false;
       allNodes("[data-vaction],[data-s01case],[data-s01judge]").forEach(x => x.setAttribute("aria-pressed", "false"));
@@ -643,6 +697,13 @@
   // S02: Ancient Drum Workshop (+ Undo #unpatch)
   (() => {
     let mode = "pali", step = 0, soundOn = false;
+    const completed = new Set();
+    let compareButton = null, compareNote = null;
+    function compareDrums() {
+      if (!compareButton || !compareNote) return;
+      compareButton.disabled = completed.size !== 2;
+      compareNote.textContent = "已操作至終點：" + completed.size + "／2 種修補方式。";
+    }
     const patches = allNodes(".drum-patch"), status = $("#drum-status"), patch = $("#patch"), unpatch = $("#unpatch"), soundBtn = $("#drum-sound");
     function beep(pitch, damp) {
       if (!soundOn) return;
@@ -656,6 +717,8 @@
         g.gain.setValueAtTime(0.18, ctx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (damp ? 0.15 : 0.35));
         osc.connect(g); g.connect(ctx.destination);
+        osc.onended = () => { ctx.close().catch(() => {}); };
+        ctx.resume().catch(() => {});
         osc.start(); osc.stop(ctx.currentTime + 0.36);
       } catch {}
     }
@@ -688,11 +751,27 @@
       step = Math.min(mode === "pali" ? 5 : 2, step + 1);
       drum();
       beep(mode === "pali" ? 160 - step * 12 : 95, step > 0);
+      if (step === (mode === "pali" ? 5 : 2)) completed.add(mode);
+      compareDrums();
     });
     unpatch?.addEventListener("click", () => {
       if (step > 0) { step--; drum(); }
     });
-    $("#reset-drum")?.addEventListener("click", () => { step = 0; drum(); });
+    $("#reset-drum")?.addEventListener("click", () => { step = 0; completed.clear(); drum(); compareDrums(); });
+    if (status) {
+      const panel = document.createElement("div");
+      panel.className = "r83-workbench js-only";
+      panel.innerHTML = '<strong>兩面鼓的修補紀錄</strong><p id="s02-compare-note" role="status"></p><button type="button" id="s02-compare" disabled>把兩面鼓並排比較</button>';
+      status.after(panel);
+      compareButton = panel.querySelector("#s02-compare");
+      compareNote = panel.querySelector("#s02-compare-note");
+      compareButton.addEventListener("click", () => {
+        if (completed.size !== 2) return;
+        compareNote.textContent = "一面慢慢換掉木片，另一面用牛皮修補後又脫落。兩個譬喻的敘事細節不同，不能把它們拼成一段原文；共同的警示是傳承內容可能逐步改變。";
+        recordSkill("text", "s02", "s02-drum");
+      });
+      compareDrums();
+    }
     soundBtn?.addEventListener("click", () => {
       soundOn = !soundOn;
       soundBtn.setAttribute("aria-pressed", String(soundOn));
@@ -730,6 +809,7 @@
       }
     };
     let cur = "early";
+    const diary = new Map();
     const sOut = $("#s03-stage-text"), jOut = $("#s03-judge-result");
     const bEl = $("#s03-time-badge"), tEl = $("#s03-scene-title"), mEl = $("#s03-scene-metrics"), visEl = $("#s03-vis-log"), hearEl = $("#s03-hearsay-log");
     const renderS = () => {
@@ -763,23 +843,46 @@
         jOut.textContent = cur === "early"
           ? "✨ 找到重要線索｜很準！相處才兩週資料太少，故事裡本來就說要長時間慢慢觀察才算數。"
           : "✨ 找到重要線索｜很公道！當線索還不夠時，留下觀察記錄而不亂下定論最誠實。";
-        recordSkill("check", "s03", "s03-observe");
+        // A single judgment is not a completed multi-period observation.
       } else {
         jOut.dataset.tone = "good";
         jOut.textContent = cur === "famous"
           ? "✨ 找到重要線索｜記下這些實際看得到的行為：紅起來之後出現貪心或發脾氣，正是這則故事最提醒我們留意的時刻。"
           : "✨ 找到重要線索｜你看得很仔細！記下看得到的言行、又不斷言人家的心靈境界，就是最踏實的態度。";
-        recordSkill("check", "s03", "s03-observe");
+        // A single judgment is not a completed multi-period observation.
       }
     }));
     $("#s03-reset")?.addEventListener("click", () => {
-      cur = "early";
+      cur = "early"; diary.clear(); renderDiary();
       allNodes("[data-tjudge]").forEach(x => x.setAttribute("aria-pressed", "false"));
       $("#s03-box-visible")?.classList.add("is-active");
       $("#s03-box-blackbox")?.classList.remove("is-active");
       if (jOut) jOut.textContent = "筆記本重設完成，從第一頁重新翻起。";
       renderS();
     });
+    const diaryPanel = document.createElement("div");
+    diaryPanel.className = "r83-workbench js-only";
+    diaryPanel.innerHTML = '<strong>三期觀察筆記簿</strong><p>每次翻頁先記錄可見言行。流言及看不見的心境另列，不當作直接觀察。</p><div id="s03-diary-list" class="r83-order-list"></div><div class="r83-controls"><button type="button" id="s03-diary-save">收錄這頁可見紀錄</button><button type="button" id="s03-diary-review" disabled>比較三期觀察</button></div><p id="s03-diary-status" role="status"></p>';
+    jOut?.after(diaryPanel);
+    const dList=diaryPanel.querySelector("#s03-diary-list"),dStatus=diaryPanel.querySelector("#s03-diary-status"),dReview=diaryPanel.querySelector("#s03-diary-review");
+    function renderDiary(){
+      dList.replaceChildren(...Object.keys(pages).map(k=>{
+        const entry=document.createElement("div");entry.className="r83-snapshot-card";
+        const heading=document.createElement("strong");heading.textContent=pages[k].badge;entry.append(heading);
+        const detail=document.createElement("p");detail.textContent=diary.get(k)||"尚未收錄";entry.append(detail);return entry;
+      }));
+      dReview.disabled=diary.size!==3;dStatus.textContent="已收錄 "+diary.size+"／3 期；傳聞不計為直接觀察。";
+    }
+    diaryPanel.querySelector("#s03-diary-save").addEventListener("click",()=>{
+      const visible=pages[cur].metrics.split("<br>")[0].replace(/<[^>]*>/g,"");
+      diary.set(cur,visible);renderDiary();
+    });
+    dReview.addEventListener("click",()=>{
+      if(diary.size!==3)return;
+      dStatus.textContent="已比對三期：良好初印象、後來可見的失當言行、以及認錯修正都應保留。仍不能由外表判定他人的內心修證。";
+      recordSkill("check","s03","s03-observe");
+    });
+    renderDiary();
     renderS();
   })();
 
@@ -799,7 +902,7 @@
     };
     const keys = Object.keys(npcs);
     let curN = "n1";
-    const pinned = new Set();
+    const pinned = new Set(), readClue = new Set(), weighed = new Set();
     const nTag = $("#s04-speaker-tag"), nQuote = $("#s04-npc-quote"), nOut = $("#s04-clue-out"), savedBadge = $("#s04-saved-badge");
     const renderNpc = () => {
       const info = npcs[curN];
@@ -818,25 +921,51 @@
     }));
     $("#s04-flip-clue")?.addEventListener("click", e => {
       e.currentTarget.setAttribute("aria-pressed", "true");
+      readClue.add(curN);
       if (nOut) nOut.textContent = npcs[curN].clue;
+      renderBoard();
     });
     $("#s04-weigh-harm")?.addEventListener("click", e => {
       e.currentTarget.setAttribute("aria-pressed", "true");
+      weighed.add(curN);
       if (nOut) nOut.textContent = npcs[curN].scale;
+      renderBoard();
     });
     $("#s04-pin-hold")?.addEventListener("click", e => {
       pinned.add(curN);
       e.currentTarget.setAttribute("aria-pressed", "true");
       if (savedBadge) savedBadge.textContent = "已放進「先保留不亂定案」板：" + pinned.size + "／10 則";
       if (nOut) nOut.textContent = "✓ 記下這條線索先擱著！目前已經留待查對 " + pinned.size + "／10 位居民的話。";
-      recordSkill("check", "s04", "s04-pin");
+      renderBoard();
     });
     $("#s04-next-npc")?.addEventListener("click", () => {
       curN = keys[(keys.indexOf(curN) + 1) % keys.length];
       if (nOut) nOut.textContent = "換下一位街坊站上來講他的理由了！";
       renderNpc();
     });
-    renderNpc();
+    const board=document.createElement("div");board.className="r83-workbench js-only";
+    board.innerHTML='<strong>街坊傳聞留存板</strong><p>先收留傳聞，再打開線索、放上天平。兩份經過檢視的不同說法才可比較；收錄不是認定正確。</p><div id="s04-board-list" class="r83-order-list"></div><button type="button" id="s04-board-compare" disabled>比較已檢視的傳聞</button><p id="s04-board-status" role="status"></p>';
+    nOut?.after(board);
+    const bList=board.querySelector("#s04-board-list"),bStatus=board.querySelector("#s04-board-status"),bCompare=board.querySelector("#s04-board-compare");
+    const readyKeys=()=>[...pinned].filter(k=>readClue.has(k)&&weighed.has(k));
+    function renderBoard(){
+      bList.replaceChildren(...[...pinned].map(k=>{
+        const row=document.createElement("div");row.className="r83-snapshot-card";
+        const head=document.createElement("strong");head.textContent=npcs[k].tag;
+        const msg=document.createElement("p");msg.textContent=npcs[k].quote+"｜"+(readClue.has(k)?"已開線索":"待開線索")+"；"+(weighed.has(k)?"已檢視結果":"待檢視結果");
+        const remove=document.createElement("button");remove.type="button";remove.textContent="取回這張傳聞";
+        remove.addEventListener("click",()=>{pinned.delete(k);renderNpc();renderBoard();});
+        row.append(head,msg,remove);return row;
+      }));
+      bCompare.disabled=readyKeys().length<2;
+      bStatus.textContent="已留存 "+pinned.size+" 則，其中 "+readyKeys().length+" 則已完成兩項檢視。";
+    }
+    bCompare.addEventListener("click",()=>{
+      const keys=readyKeys();if(keys.length<2)return;
+      bStatus.textContent="比較完成：不同傳聞可各自保留，也要分開檢查是否助長貪、瞋、癡或傷害。來源有名氣、符合喜好或流傳很久，都不是充分證據。";
+      recordSkill("check","s04","s04-pin");
+    });
+    renderBoard();renderNpc();
 
     const worlds = {
       a1: { badge: "假設世界 1／4｜假如有下輩子，好壞也有報應", title: "阿明幫助鄰居，心安理得走下去", scene: "🌤️ <strong>眼前生活：</strong>街坊喜歡他，每天睡得安穩。<br>🚶 <strong>未來路徑：</strong>照這假設，不傷人的人走到未來也會走向好地方。", txt: "世界 1：如果真的有死後世界和善惡報應，阿明因為平常不害人、心裡善良，死後也能安心。（這只是故事裡的假設安慰，不用來證明真有來世！）" },
@@ -904,6 +1033,34 @@
       if (mOut) mOut.textContent = m.txt;
     };
     allNodes("[data-mirror]").forEach(b => b.addEventListener("click", () => setMirror(b.dataset.mirror)));
+    const scenario=document.createElement("div");scenario.className="r83-workbench js-only";
+    scenario.innerHTML='<strong>如果群組裡正要轉傳同學的糗事</strong><p>下面是現代虛構情境，不是經文原句，也不預測所有人的感受。你的選擇會決定故事走到哪一步。</p><div id="s05-story-log" class="r83-order-list"></div><div id="s05-story-actions" class="r83-controls"></div><button type="button" id="s05-story-rewind">重來，比較另一條路</button><p id="s05-story-status" role="status"></p>';
+    mOut?.after(scenario);
+    const storyLog=scenario.querySelector("#s05-story-log"),storyActions=scenario.querySelector("#s05-story-actions"),storyStatus=scenario.querySelector("#s05-story-status");
+    let stage=0, path=[], prevention=false, repair=false;
+    function story(){
+      storyLog.replaceChildren(...path.map(t=>{const p=document.createElement("p");p.className="r83-snapshot-card";p.textContent=t;return p;}));
+      storyActions.replaceChildren();
+      function choose(id,text,action){const b=document.createElement("button");b.type="button";b.id="s05-story-"+id;b.textContent=text;b.addEventListener("click",action);storyActions.append(b);}
+      if(stage===0){
+        setMirror("before");storyStatus.textContent="第一面鏡：動手前。還能選擇不轉傳。";
+        choose("hold","先停住，不轉傳",()=>{path.push("先問這則訊息會不會傷害別人，決定不轉傳。");prevention=true;stage=3;story();});
+        choose("send","先按下轉傳",()=>{path.push("訊息已轉傳；在這個情境中，朋友看到後表示不舒服。");stage=1;story();});
+      }else if(stage===1){
+        setMirror("during");storyStatus.textContent="第二面鏡：看見朋友的反應，仍可停止擴大傷害。";
+        choose("stop","停止轉傳並嘗試撤回",()=>{path.push("停止後續轉傳；已被看到的訊息不一定能收回。");stage=2;story();});
+        choose("continue","繼續把話說完",()=>{path.push("更多人看到訊息；朋友在此情境中仍感到受傷。");stage=2;story();});
+      }else if(stage===2){
+        setMirror("after");storyStatus.textContent="第三面鏡：已發生的事情不能靠假裝沒發生抹除。";
+        choose("apologize","承認錯誤、道歉與更正",()=>{path.push("向受影響的人道歉、澄清並承諾避免再犯；不能要求對方立即原諒。");repair=true;stage=3;story();});
+        choose("deny","不處理這件事",()=>{path.push("沒有採取補救；後果可能繼續存在。");stage=3;story();});
+      }else{
+        storyStatus.textContent=prevention&&repair?"兩條路都已經歷：預防與事後修正各有作用，不能互相替代。":"這條故事結束了。重來走另一條路，看看事前與事後能做的事情有何不同。";
+        if(prevention&&repair)recordSkill("check","s05","s05-mirror");
+      }
+    }
+    scenario.querySelector("#s05-story-rewind").addEventListener("click",()=>{stage=0;path=[];story();});
+    story();
     $("#s05-mirror-redo")?.addEventListener("click", () => {
       setMirror("before");
       if (mOut) mOut.textContent = "🔄 重新模擬「換作還沒開口前」：下一次類似的話要講出口前，先照鏡子問一次「會不會傷到自己或朋友？」就能從源頭少一次傷口！";
@@ -915,15 +1072,17 @@
     const badge = $("#s06-path-badge"), pBadge = $("#s06-pack-badge"), out = $("#s06-dir-out");
     const calmTxt = $("#s06-calm-txt"), heavyTxt = $("#s06-heavy-txt");
     const colCalm = $("#s06-col-calm"), colHeavy = $("#s06-col-heavy");
+    let currentDirection=null;
     const cases = {
       d1: { calm: true, b: "🚶 旅人腳步：走上左邊清爽森林路", pb: "行囊負擔：輕快（少執著 🌿）", cTxt: "不藏私分享正確知識、讓人少怕少貪，背包越背越輕！", hTxt: "目前無多餘負擔。提醒：這把尺看的是「心情方向」，不猜經書年代。", t: "【不藏私分享正確知識】這條路讓人越走越輕快：不誇大不索求，心裡更安定。" },
-      d2: { calm: false, b: "🏋️ 旅人腳步：被拉往右邊背金袋的累人陡坡", pb: "行囊負擔：變沉重（+3 貪憂包袱）", cTxt: "這個選擇讓人更擔心、想花錢買安心或更想要好處。", hTxt: "⚠️ 警告：越鼓勵囤積或用恐懼推銷，背上的包袱越重，正偏離減苦方向！", t: "【一直推銷花錢改運法會】只會增加慾望、焦慮和執著，跟經典建議的清減方向正好相反。" },
+      d2: { calm: false, b: "🏋️ 旅人腳步：被拉往右邊背金袋的累人陡坡", pb: "行囊負擔：象徵性增加（貪憂包袱）", cTxt: "這個選擇讓人更擔心、想花錢買安心或更想要好處。", hTxt: "⚠️ 警告：越鼓勵囤積或用恐懼推銷，背上的包袱越重，正偏離減苦方向！", t: "【一直推銷花錢改運法會】只會增加慾望、焦慮和執著，跟經典建議的清減方向正好相反。" },
       d3: { calm: true, b: "🚶 旅人腳步：走在左邊踏實不誇張的小路", pb: "行囊負擔：剛剛好（知足常樂 ✓）", cTxt: "正當工作養家照顧彼此，合情合理又不給人添麻煩！", hTxt: "沒有沉重貪愛。經典反對的是被貪心綁死，不是否定正常謀生。", t: "【認真工作養家、量力幫助人】在家人踏實工作生活完全健康；經典要檢查的是有沒有陷入無止境貪求。" },
       d_counter: { calm: false, b: "⚠️ 小心看走眼的陷阱！", pb: "儀表提醒：外表與書本年代都無法這樣判斷", cTxt: "「看起來很簡樸」不等於心裡沒貪心或沒驕傲！", hTxt: "⚠️ 關鍵警示：不能靠這八個方向去鑑定「哪部佛經是公元前寫的」！", t: "就算有人穿得很破舊、住深山，也不代表他內心真的不貪不氣；而且這八個生活方向只能量「身心健康」，絕對不能拿來鑑定「這部佛經是不是公元前寫的」！" }
     };
     allNodes("[data-dir]").forEach(b => b.addEventListener("click", () => {
       allNodes("[data-dir]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       const dirKey = b.dataset.dir;
+      currentDirection=dirKey;
       const c = cases[dirKey] || cases.d1;
       if (badge) badge.textContent = c.b;
       if (pBadge) pBadge.textContent = c.pb;
@@ -944,96 +1103,86 @@
           "生活方向盤只能看是否少貪少怨，不能拿來測經典寫作年代。",
           c.t
         );
-      } else {
-        recordSkill("faith", "s06", "s06-dir");
       }
+      refreshTrail();
     }));
+    const trail=document.createElement("div");trail.className="r83-workbench js-only";
+    trail.innerHTML='<strong>把生活決定放進旅途紀錄</strong><p>選擇上方例子再收錄。每個例子只計一次，沒有虛構的業力或心情分數。</p><div id="s06-trail-list" class="r83-order-list"></div><div class="r83-controls"><button type="button" id="s06-trail-add" disabled>收錄這個例子</button><button type="button" id="s06-trail-undo" disabled>取回最後一例</button><button type="button" id="s06-trail-compare" disabled>比較生活與史料判斷</button></div><p id="s06-trail-status" role="status"></p>';
+    out?.after(trail);
+    const trailKeys=[],trailList=trail.querySelector("#s06-trail-list"),trailStatus=trail.querySelector("#s06-trail-status");
+    function refreshTrail(){
+      trailList.replaceChildren(...trailKeys.map(k=>{const p=document.createElement("p");p.className="r83-snapshot-card";p.textContent=cases[k].t;return p;}));
+      trail.querySelector("#s06-trail-add").disabled=!currentDirection||trailKeys.includes(currentDirection);
+      trail.querySelector("#s06-trail-undo").disabled=!trailKeys.length;
+      trail.querySelector("#s06-trail-compare").disabled=!(trailKeys.includes("d_counter")&&(trailKeys.includes("d1")||trailKeys.includes("d3")));
+      trailStatus.textContent="已收錄 "+trailKeys.length+" 種情境。請比較一個生活例子與無法推定經書年代的反例。";
+    }
+    trail.querySelector("#s06-trail-add").addEventListener("click",()=>{if(currentDirection&&!trailKeys.includes(currentDirection))trailKeys.push(currentDirection);refreshTrail();});
+    trail.querySelector("#s06-trail-undo").addEventListener("click",()=>{trailKeys.pop();refreshTrail();});
+    trail.querySelector("#s06-trail-compare").addEventListener("click",()=>{trailStatus.textContent="善待他人是倫理及生活方向的問題；經典年代須用文獻與歷史證據判定，不能靠外表或主觀感受。";recordSkill("faith","s06","s06-dir");});
+    refreshTrail();
   })();
 
-  // S07: 4-Card Drawer Assignment Game + Evidence-Driven Relocation (Live Lists)
+  // S07: direct manipulation of evidence cards; new evidence never auto-answers.
   (() => {
     const items = {
-      t1: { label: "卡片 1：神通猜彩券", text: "卡片 1：「聽說某位師父會神通，能算準下次樂透頭獎號碼。」", rec: "belief", why: "沒有公開可重複檢驗紀錄，誠實留在抽屜一（個人信仰）最安全！" },
-      t2: { label: "卡片 2：藍毘尼阿育王柱", text: "卡片 2：「西元前三世紀阿育王曾走訪藍毘尼村並立石柱紀念佛陀出生地。」", rec: "supported", why: "這找得到實體石頭刻字與考古記錄！放在抽屜二（實物證據）完全正確！" },
-      t3: { label: "卡片 3：佛陀出生年月日", text: "卡片 3：「釋迦牟尼佛確切是在公元前幾年幾月幾號出生的？」", rec: "unknown", why: "沒有當年出生登記，至今學者仍有數十年差距——老實放進抽屜三「現在還不知道」最對！" },
-      t4: { label: "卡片 4：靜坐臨床減慮（模擬演變）", text: "卡片 4：「朋友說『每天靜坐十分鐘比較不焦慮』，一開始只有傳聞；若日後看到多中心臨床試驗證據呢？」", rec: "supported", why: "這就是三個抽屜的活規則：還沒證據前先放抽屜一；等真實公開臨床試驗出現（仍註明適用界線），就能誠實搬進抽屜二！" }
+      t1: { label:"卡片 1：預知樂透", text:"卡片 1｜有人聲稱師父能預知下一期樂透號碼，但沒有公開可核對紀錄。", rec:"belief", why:"這是尚未被公開證據支持的說法，不等於已證實或已證偽。" },
+      t2: { label:"卡片 2：藍毘尼阿育王柱", text:"卡片 2｜古代石柱銘文記錄阿育王到訪藍毘尼，並指出這是釋迦牟尼出生地。", rec:"supported", why:"有可查的碑銘與年代；它支持當時已有這項認定，不提供佛陀確切出生日期。" },
+      t3: { label:"卡片 3：佛陀出生年日", text:"卡片 3｜佛陀究竟在哪一年、哪一天出生？", rec:"unknown", why:"現存資料不足以判定確切年月日，保留未知是合理結論。" },
+      t4: { label:"卡片 4：靜坐研究（模擬）", text:"卡片 4｜朋友說每天靜坐十分鐘能減少焦慮。目前只有朋友轉述。", rec:"belief", why:"朋友的經驗值得聽，但尚不足以確定普遍效果。" }
     };
-    let cur = "t1";
-    const solved = new Set();
-    const placed = {};
-    const drawers = { belief: $("#s07-dr-belief"), supported: $("#s07-dr-supported"), unknown: $("#s07-dr-unknown") };
-    const lists = { belief: $("#s07-list-belief"), supported: $("#s07-list-supported"), unknown: $("#s07-list-unknown") };
-    const simBtn = $("#s07-sim-evidence");
-    const activateDrawer = k => Object.entries(drawers).forEach(([id, el]) => el?.classList.toggle("is-active", id === k));
-    const renderLists = () => {
-      Object.entries(lists).forEach(([cat, ul]) => {
-        if (!ul) return;
-        ul.textContent = "";
-        Object.entries(placed).filter(([, c]) => c === cat).forEach(([id]) => {
-          const li = document.createElement("li");
-          li.textContent = items[id].label;
-          ul.appendChild(li);
+    let cur="t1", newEvidence=false;
+    const solved=new Set(), placed={};
+    const card=$("#s07-item-text"), out=$("#s07-result"), sim=$("#s07-sim-evidence");
+    const drawers={belief:$("#s07-dr-belief"),supported:$("#s07-dr-supported"),unknown:$("#s07-dr-unknown")};
+    const lists={belief:$("#s07-list-belief"),supported:$("#s07-list-supported"),unknown:$("#s07-list-unknown")};
+    const expected=()=>cur==="t4"&&newEvidence?"supported":items[cur].rec;
+    function render(){
+      for(const [cat,el] of Object.entries(lists)){
+        if(!el)continue; el.textContent="";
+        const ids=Object.keys(placed).filter(id=>placed[id]===cat);
+        if(!ids.length)el.textContent="（空）";
+        ids.forEach(id=>{
+          const chip=document.createElement("span");chip.className="s07-file-chip";chip.textContent=items[id].label;chip.draggable=true;
+          chip.addEventListener("dragstart",ev=>{ev.stopPropagation();ev.dataTransfer?.setData("text/plain","dhamma-card:"+id);});
+          el.append(chip);
         });
-      });
-      if (simBtn) simBtn.hidden = cur !== "t4";
-    };
-    const updateCount = () => { if ($("#s07-sorted-count")) $("#s07-sorted-count").textContent = solved.size + "／4 已收妥"; };
-
-    allNodes("[data-epitem]").forEach(b => b.addEventListener("click", () => {
-      cur = b.dataset.epitem;
-      allNodes("[data-epitem]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      allNodes("[data-epcat]").forEach(x => x.setAttribute("aria-pressed", String(placed[cur] === x.dataset.epcat)));
-      if ($("#s07-item-text")) $("#s07-item-text").textContent = items[cur].text;
-      if ($("#s07-result")) $("#s07-result").textContent = cur === "t4"
-        ? "先收進其中一個抽屜，也可以點旁邊「教學機制模擬：導入新臨床證據」看卡片怎麼從抽屜一誠實搬進抽屜二！"
-        : "這張卡片適合收進上面哪一個抽屜呢？";
-      renderLists();
-    }));
-    allNodes("[data-epcat]").forEach(b => b.addEventListener("click", () => {
-      allNodes("[data-epcat]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      const pick = b.dataset.epcat, info = items[cur];
-      placed[cur] = pick;
-      activateDrawer(pick);
-      if (pick === info.rec) solved.add(cur);
-      updateCount();
-      renderLists();
-      if ($("#s07-result")) {
-        $("#s07-result").dataset.tone = pick === info.rec ? "good" : "rethink";
-        $("#s07-result").textContent = (pick === info.rec ? "✨ 找到重要線索｜✓ 放得很對！" : "再看看另一個可能｜換個抽屜想想看：") + info.why;
+        drawers[cat]?.classList.toggle("is-active",placed[cur]===cat);
       }
-      if (pick === info.rec) {
-        recordSkill("faith", "s07-" + cur, "s07-" + cur);
-      } else {
-        recordTicket("s07-drawer", "第 07 關・三個誠實抽屜", info.text, "放到和目前證據性質不同的抽屜裡", "依證據分流：個人信仰、已查實物、還不知道三個抽屜互不取代。", info.why);
-      }
-    }));
-    simBtn?.addEventListener("click", () => {
-      cur = "t4";
-      placed.t4 = "supported";
-      solved.add("t4");
-      allNodes("[data-epitem]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.epitem === "t4")));
-      allNodes("[data-epcat]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.epcat === "supported")));
-      activateDrawer("supported");
-      updateCount();
-      renderLists();
-      if ($("#s07-result")) {
-        $("#s07-result").dataset.tone = "good";
-        $("#s07-result").textContent = "🔬 教學機制模擬：原本收在抽屜一（個人經驗／傳聞）的「卡片 4」，因為公開臨床對照實驗數據出現，系統將它誠實搬進抽屜二（可公開複核實證）！";
-      }
-      recordSkill("faith", "s07-t4", "s07-t4");
-    });
-    $("#s07-reset")?.addEventListener("click", () => {
-      cur = "t1"; solved.clear();
-      Object.keys(placed).forEach(k => delete placed[k]);
-      updateCount();
-      allNodes("[data-epitem]").forEach((x, i) => x.setAttribute("aria-pressed", String(i === 0)));
-      allNodes("[data-epcat]").forEach(x => x.setAttribute("aria-pressed", "false"));
-      activateDrawer("belief");
-      renderLists();
-      if ($("#s07-item-text")) $("#s07-item-text").textContent = items.t1.text;
-      if ($("#s07-result")) $("#s07-result").textContent = "抽屜重整完畢！挑張卡片重新收收看。";
-    });
-    renderLists();
+      allNodes("[data-epitem]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.epitem===cur)));
+      allNodes("[data-epcat]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.epcat===placed[cur])));
+      if(card)card.textContent=cur==="t4"&&newEvidence?"卡片 4｜教學模擬：假設一項有對照組的公開研究支持特定參與者焦慮改善；結果仍受樣本與研究方法限制。":items[cur].text;
+      if(sim){sim.hidden=cur!=="t4";sim.disabled=newEvidence;sim.textContent=newEvidence?"已收到模擬研究，請親手搬卡":"打開新研究信封（教學模擬）";}
+      if($("#s07-sorted-count"))$("#s07-sorted-count").textContent=solved.size+"／4 已收妥";
+    }
+    function place(cat){
+      if(!drawers[cat])return;
+      placed[cur]=cat;
+      const ok=cat===expected(), finished=ok&&(cur!=="t4"||newEvidence);
+      if(finished)solved.add(cur);else solved.delete(cur);
+      const why=cur==="t4"&&newEvidence?"模擬的公開研究增加有限支持，不證明對每個人都有效；資料出現後可以更改分類。":items[cur].why;
+      if(out){out.dataset.tone=ok?"good":"rethink";out.textContent=(ok?"✓ 放得很對！":"先保留這個選擇，再看看證據：")+why+(cur==="t4"&&!newEvidence?" 現在打開新研究信封。":"");}
+      render();
+      if(!reducedMotion()&&drawers[cat]?.animate)drawers[cat].animate([{transform:"translateY(-4px)",boxShadow:"0 0 0 3px var(--gold)"},{transform:"translateY(0)",boxShadow:"none"}],{duration:420,easing:"ease-out"});
+      if(finished)recordSkill("faith","s07-"+cur,"s07-"+cur);
+      else if(!ok)recordTicket("s07-drawer","第 07 關・三個誠實抽屜",items[cur].text,"放到與現有證據不符的抽屜","分類應依目前證據，而非身分或喜好。",why);
+    }
+    allNodes("[data-epitem]").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.epitem;render();if(out){out.dataset.tone="";out.textContent="把手上的卡拖到抽屜；手機也可直接點抽屜。";}}));
+    allNodes("[data-epcat]").forEach(b=>b.addEventListener("click",()=>place(b.dataset.epcat)));
+    card?.addEventListener("dragstart",ev=>{ev.dataTransfer?.setData("text/plain","dhamma-card:"+cur);card.classList.add("is-dragging");});
+    card?.addEventListener("dragend",()=>card.classList.remove("is-dragging"));
+    for(const [cat,el] of Object.entries(drawers)){
+      if(!el)continue;
+      el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","放入"+el.querySelector("strong")?.textContent);
+      el.addEventListener("click",()=>place(cat));
+      el.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();place(cat);}});
+      el.addEventListener("dragover",ev=>{ev.preventDefault();el.classList.add("is-drop-target");});
+      el.addEventListener("dragleave",()=>el.classList.remove("is-drop-target"));
+      el.addEventListener("drop",ev=>{ev.preventDefault();el.classList.remove("is-drop-target");const data=ev.dataTransfer?.getData("text/plain")||"";if(data.startsWith("dhamma-card:")&&Object.hasOwn(items,data.slice(12))){cur=data.slice(12);place(cat);}});
+    }
+    sim?.addEventListener("click",()=>{if(cur!=="t4"||newEvidence)return;newEvidence=true;solved.delete("t4");render();if(out){out.dataset.tone="";out.textContent="新線索到了！卡片仍留在原抽屜。讀完模擬研究，請親手移到合適的位置。這不是真實臨床試驗。";}});
+    $("#s07-reset")?.addEventListener("click",()=>{cur="t1";newEvidence=false;solved.clear();Object.keys(placed).forEach(k=>delete placed[k]);render();if(out){out.dataset.tone="";out.textContent="所有卡片已拿回桌面，可以重新分類。";}});
+    render();
   })();
 
   // S08: Museum Archaeological Epigraphy Magnifier (NO overlays over text; verified Hultzsch/Salomon positions only!)
@@ -1241,6 +1390,13 @@
     $("#viewer-pan-left")?.addEventListener("click", () => { px += 28; applyTransform(); });
     $("#viewer-pan-right")?.addEventListener("click", () => { px -= 28; applyTransform(); });
     renderArtifact();
+    createSnapshotBench({
+      anchor:$("#evidence .play"),id:"s08-snapshot",title:"文物檔案雙欄鑑識桌",
+      intro:"選兩件文物並保存。每份檔案同時記錄文物年代、影像年代、實際觀察、證據限制與原始館藏；不是用今天拍的照片直接證明兩千年前每一件事。",
+      items:Object.fromEntries(Object.entries(artifacts).map(([k,a])=>[k,{title:a.alt,lines:[a.objDate,a.photoDate,a.obs,a.limit],source:a.archive}])),
+      readKey:()=>curA,
+      onCompare:()=>{recordSkill("arch","s08","s08-compare");return "兩份文物的年代、影像與可支持主張不同。即使文物古老，也不代表所有後世故事都已得到考古證實。";}
+    });
   })();
 
   // S09: Step-by-Step Unified Sentence Oral Transmission Lab (Allon 2022 PMC8789374 + Wynne 2004)
@@ -1293,12 +1449,19 @@
       }
     };
     let curM = "whisper", stepIdx = 0;
+    const inspected = new Map(Object.keys(modes).map(k => [k, new Set()]));
+    let relayProgress = null;
+    function updateRelayProgress() {
+      inspected.get(curM).add(stepIdx);
+      if (relayProgress) relayProgress.textContent = "已查看傳話紀錄：耳語 " + inspected.get("whisper").size + "／5、合誦 " + inspected.get("chorus").size + "／5。兩種都讀完，再打開終點比較，才取得比較線索。";
+    }
     const pill = $("#s09-mode-pill"), diffBadge = $("#s09-diff-badge");
     const sentBox = $("#s09-heard-sentence"), diffView = $("#s09-diff-view"), noteBox = $("#s09-step-note"), out = $("#s09-out");
     const persons = allNodes(".relay-person");
 
     const renderRelay = () => {
       const m = modes[curM], s = m.steps[stepIdx];
+      updateRelayProgress();
       allNodes("[data-txmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.txmode === curM)));
       if (pill) pill.textContent = `${m.name}（目前：第 ${stepIdx + 1}／5 人）`;
       if (diffBadge) diffBadge.textContent = s.badge;
@@ -1333,16 +1496,26 @@
     });
     $("#s09-next-person")?.addEventListener("click", () => {
       if (stepIdx < 4) { stepIdx++; renderRelay(); }
-      recordSkill("text", "s09", "s09-relay");
     });
-    $("#s09-reset")?.addEventListener("click", () => { stepIdx = 0; renderRelay(); });
+    $("#s09-reset")?.addEventListener("click", () => { inspected.forEach(s => s.clear()); stepIdx = 0; renderRelay(); });
     $("#s09-compare-btn")?.addEventListener("click", e => {
       const box = $("#s09-compare-box");
       if (!box) return;
       const show = box.hidden;
       box.hidden = !show;
       e.currentTarget.setAttribute("aria-pressed", String(show));
+      if (show && inspected.get("whisper").size === 5 && inspected.get("chorus").size === 5) {
+        recordSkill("text", "s09", "s09-relay");
+        if (relayProgress) relayProgress.textContent = "比較線索已取得：集體校對可減少個人漏字，也可能固定整個群體共同採用的異文。這是教學模擬，不是古代錯誤率。";
+      }
     });
+    if (out) {
+      relayProgress = document.createElement("p");
+      relayProgress.id = "s09-inspected";
+      relayProgress.className = "r83-progress js-only";
+      relayProgress.setAttribute("role", "status");
+      out.after(relayProgress);
+    }
     renderRelay();
   })();
 
@@ -1352,6 +1525,15 @@
     let zoom = 1, focusX = baseW / 2, focusY = baseH / 2;
     let panX = 0, panY = 0;
 
+    const readableLabels = () => {
+      if (!svg || svg.getBoundingClientRect().width <= 0) return;
+      svg.querySelectorAll(".map-label").forEach(label => {
+        const matrix = label.getScreenCTM();
+        const scale = matrix ? Math.hypot(matrix.c, matrix.d) : 0;
+        const px = parseFloat(getComputedStyle(label).fontSize) * scale;
+        label.classList.toggle("label-too-small", !Number.isFinite(px) || px < 16);
+      });
+    };
     const applyViewBox = () => {
       if (!svg) return;
       const w = baseW / zoom, h = baseH / zoom;
@@ -1369,6 +1551,7 @@
         const z = Number(btn.dataset.mapzoom.split(":")[1]);
         btn.setAttribute("aria-pressed", String(z === zoom));
       });
+      readableLabels();
     };
 
     allNodes(`[data-mapzoom^="${key}:"]`).forEach(btn => btn.addEventListener("click", () => {
@@ -1387,9 +1570,12 @@
       const showAll = svg.classList.toggle("show-all-labels");
       btn.setAttribute("aria-pressed", String(showAll));
       btn.textContent = showAll ? "收起圖面標籤" : "顯示圖面標籤";
+      readableLabels();
     }));
 
     if (svg) {
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(readableLabels).observe(svg);
+      readableLabels();
       let dragging = false, startX = 0, startY = 0, origPanX = 0, origPanY = 0;
       svg.addEventListener("pointerdown", ev => {
         if (zoom <= 1 || ev.target?.closest?.(".map-pin")) return;
@@ -1416,6 +1602,62 @@
       setZoom(z) { zoom = z; panX = 0; panY = 0; applyViewBox(); },
       reset() { zoom = 1; panX = 0; panY = 0; focusX = baseW / 2; focusY = baseH / 2; applyViewBox(); }
     };
+  }
+
+
+  // A shared, reversible two-slot comparison tool. Only an explicit capture copies
+  // the selected record; changing a source selection does not mutate pinned evidence.
+  function createSnapshotBench({ anchor, id, title, intro, items, readKey, onCompare }) {
+    if (!anchor) return;
+    const panel = document.createElement("section");
+    panel.className = "r83-workbench js-only";
+    panel.setAttribute("aria-labelledby", id + "-title");
+    const heading = document.createElement("h3");
+    heading.id = id + "-title"; heading.textContent = title;
+    const instruction = document.createElement("p");
+    instruction.textContent = intro;
+    const grid = document.createElement("div"); grid.className = "r83-snapshot-grid";
+    const controls = document.createElement("div"); controls.className = "r83-controls";
+    const status = document.createElement("p"); status.id = id + "-status"; status.setAttribute("role", "status");
+    const slots = [null, null];
+    const button = (suffix, text, action) => {
+      const b = document.createElement("button"); b.type = "button"; b.id = id + "-" + suffix; b.textContent = text;
+      b.addEventListener("click", action); controls.append(b); return b;
+    };
+    const capture = (side) => {
+      const key = readKey();
+      if (!Object.hasOwn(items, key)) { status.textContent = "請先選擇一份資料，再保存。"; return; }
+      if (slots[1-side] === key) { status.textContent = "另一格已保存同一筆資料，請選一份不同的材料。"; return; }
+      slots[side] = key;
+      render("已將目前資料保存到 " + (side ? "B" : "A") + "；原本的選取可繼續改變。");
+    };
+    button("a","保存在 A",() => capture(0));
+    button("b","保存在 B",() => capture(1));
+    button("swap","交換 A／B",() => { slots.reverse(); render("已交換兩份資料的位置。"); });
+    button("clear","清空比較盤",() => { slots[0] = slots[1] = null; render("兩格已清空。"); });
+    const compare = button("compare","比較兩份資料",() => {
+      if (slots.some(k => k === null)) return;
+      status.textContent = onCompare(slots[0], slots[1], items[slots[0]], items[slots[1]]);
+    });
+    function render(message) {
+      grid.replaceChildren(...slots.map((key,i) => {
+        const card = document.createElement("div");
+        card.className = "r83-snapshot-card"; card.id = id + "-slot-" + (i ? "b" : "a");
+        const h = document.createElement("strong"); h.textContent = (i ? "B｜" : "A｜") + (key === null ? "等待保存" : items[key].title); card.append(h);
+        if (key !== null) for (const line of items[key].lines) {
+          const p = document.createElement("p"); p.textContent = line; card.append(p);
+        }
+        if (key !== null && items[key].source) {
+          const a=document.createElement("a"); a.href=items[key].source; a.textContent="查閱該文物來源"; a.target="_blank"; a.rel="noopener noreferrer"; card.append(a);
+        }
+        return card;
+      }));
+      compare.disabled = slots.some(k => k === null);
+      status.textContent = message;
+    }
+    panel.append(heading,instruction,controls,grid,status);
+    anchor.after(panel);
+    render("先選一筆資料，存入 A；再選不同資料存入 B。");
   }
 
   // S10: Event-Driven Natural Earth Map Explorer (Distinct places, documented routes ONLY, clickable pins, mobile zoom & readout)
@@ -1537,6 +1779,16 @@
       }, 2400);
     });
     render();
+    createSnapshotBench({
+      anchor: outMeta?.parentElement, id: "s10-snapshot", title: "把兩段歷史放在同一張桌上",
+      intro: "移動年代滑桿，保存兩個不同時段。畫面資料各自固定，不因滑桿移動而變成另一個時代。",
+      items: Object.fromEntries(periods.map((p,i) => [String(i), {title:p.time,lines:[p.title,p.note,p.meta]}])),
+      readKey: () => String(idx),
+      onCompare: () => {
+        recordSkill("arch","s10","s10-compare");
+        return "兩個時段的地點、史料與限制可以並列觀察。年代先後不等於單一師徒或傳播路線；無直接證據的地點不應畫成接力線。";
+      }
+    });
   })();
 
   // S11: Authentic Interlocking Jigsaw + Cross-Language Variant Matcher
@@ -1562,10 +1814,66 @@
         if (dTxt) dTxt.textContent = pieces[key].diff;
       }
     };
-    allNodes("[data-jigsaw]").forEach(b => b.addEventListener("click", () => { renderJig(b.dataset.jigsaw); recordSkill("text", "s11", "s11-" + b.dataset.jigsaw); }));
-    allNodes(".jigsaw-slot").forEach(g => g.addEventListener("click", () => { renderJig(g.dataset.piece); recordSkill("text", "s11", "s11-" + g.dataset.piece); }));
+    const jigButtons = allNodes("[data-jigsaw]"), slots = allNodes(".jigsaw-slot");
+    const jigNote = document.createElement("p");
+    jigNote.id = "s11-action-status";
+    jigNote.className = "r83-progress js-only";
+    jigNote.setAttribute("role", "status");
+    jigNote.textContent = "把經卷拖到對應拼圖位置；手機也可直接點下方經卷。拼合只表示可比較，不代表逐字相同。";
+    prog?.parentElement?.after(jigNote);
+    let draggedPiece = null;
+    function placePiece(key) {
+      if (!Object.hasOwn(pieces, key)) return;
+      renderJig(key);
+      recordSkill("text", "s11", "s11-" + key);
+      jigNote.textContent = snapped.size === 3 ? "三組文獻已入盤。請注意共同核心、異文與殘卷缺口是三件不同的事。" : "經卷已放入比較盤；請看下方對應內容與限制。";
+    }
+    jigButtons.forEach(b => {
+      b.draggable = true;
+      b.addEventListener("click", () => placePiece(b.dataset.jigsaw));
+      b.addEventListener("dragstart", ev => {
+        draggedPiece = b.dataset.jigsaw;
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = "move";
+          ev.dataTransfer.setData("text/plain", draggedPiece);
+        }
+        slots.forEach(g => g.classList.toggle("r83-drop-ready", g.dataset.piece === draggedPiece));
+      });
+      b.addEventListener("dragend", () => { draggedPiece = null; slots.forEach(g => g.classList.remove("r83-drop-ready")); });
+    });
+    slots.forEach(g => {
+      g.addEventListener("click", () => placePiece(g.dataset.piece));
+      g.setAttribute("role", "button");
+      g.setAttribute("aria-label", "查看或拼入 " + (g.dataset.piece === "pali" ? "巴利文" : g.dataset.piece === "han" ? "古代漢譯" : "其他古本"));
+      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); placePiece(g.dataset.piece); } });
+      g.addEventListener("dragover", ev => { if (draggedPiece) ev.preventDefault(); });
+      g.addEventListener("drop", ev => {
+        ev.preventDefault();
+        if (!draggedPiece) return;
+        if (draggedPiece !== g.dataset.piece) {
+          jigNote.textContent = "這個位置對應另一個傳本。請將經卷移到同名位置，不能用一份文獻冒充另一份。";
+          return;
+        }
+        placePiece(draggedPiece);
+      });
+    });
+    const takeBack = document.createElement("button");
+    takeBack.type = "button";
+    takeBack.id = "s11-remove-last";
+    takeBack.textContent = "取回最後放入的經卷";
+    $("#s11-reset")?.after(takeBack);
+    takeBack.addEventListener("click", () => {
+      const last = [...snapped].filter(k => k !== "pali").pop();
+      if (!last) { jigNote.textContent = "目前只有巴利文基準件。"; return; }
+      snapped.delete(last);
+      renderJig(null);
+      if (mTxt) mTxt.textContent = pieces.pali.match;
+      if (dTxt) dTxt.textContent = "比較盤已取回一件，尚存的文獻不代表當年全部文獻。";
+      jigNote.textContent = "已取回經卷，可以再拼入其他版本。歷史取得過的線索不重複計算。";
+    });
     $("#s11-reset")?.addEventListener("click", () => {
       snapped.clear(); snapped.add("pali");
+      jigNote.textContent = "比較盤已重設；拖放或直接點擊經卷重新比較。";
       if (mTxt) mTxt.textContent = pieces.pali.match;
       if (dTxt) dTxt.textContent = "各本問答細節不同；大犍陀羅僅殘片、藏見律夾敘，絕非單一原本。";
       renderJig(null);
@@ -1591,6 +1899,7 @@
     const sOut = $("#s12-out"), arc = $("#s12-sea-arc"), sl = $("#s12-pin-sl"), mm = $("#s12-pin-mm"), th = $("#s12-pin-th");
     const instTi = $("#s12-inst-title"), instBd = $("#s12-inst-body"), readout = $("#s12-active-readout");
     const pinXY = { sl: [254, 312], mm: [403, 157], th: [446, 244] };
+    let activeSouth = null;
     const items = {
       maha: { p: "sl", arcOp: "0.3", place: "斯里蘭卡大寺派（Mahāvihāra）", title: "12 世紀統合與王權整備", body: "波羅迦羅摩巴胡一世主導將原三大中心統合整理並以大寺派規範為主；同時透過碑銘與海外行記仍看得見其餘系統史蹟。", txt: "【大寺派（Mahāvihāra）】五世紀編定巴利註釋，十二世紀獲王權統合確立今日南傳主流地位（歷史書雖常以其為主幹，但非唯一定見，無畏山與祇陀林實績仍可查證）。" },
       abhaya: { p: "sl", arcOp: "0.3", place: "斯里蘭卡無畏山寺（Abhayagiri）", title: "跨區域開放與行記佐證", body: "法顯等漢地求法僧記錄曾親見無畏山寺規模繁盛（見 Max Deeg 2024），證實古代錫蘭原本存在包容大乘的並立大寺系統。", txt: "【無畏山寺（Abhayagiri）】規模曾極為龐大（見下方真實大塔照片），且接納大乘與各地論義；十二世紀統合後機構被整併，其歷史記錄仍保存在漢文行記與遺址磚石裡。" },
@@ -1600,6 +1909,7 @@
     };
     allNodes("[data-south]").forEach(b => b.addEventListener("click", () => {
       const k = b.dataset.south;
+      activeSouth = k;
       allNodes("[data-south]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.south === k)));
       const d = items[k] || items.maha;
       if (arc) arc.setAttribute("stroke-opacity", d.arcOp);
@@ -1613,6 +1923,16 @@
       const pt = pinXY[d.p];
       if (pt) s12Map.setFocus(pt[0], pt[1]);
     }));
+    createSnapshotBench({
+      anchor: instBd?.parentElement, id:"s12-snapshot", title:"把寺院與制度史料放上比較桌",
+      intro:"點選大寺、無畏山寺、祇陀林寺或後來的跨國受戒／刻經紀錄，再保存兩份不同材料。",
+      items:Object.fromEntries(Object.entries(items).map(([k,v]) => [k,{title:v.place,lines:[v.title,v.body]}])),
+      readKey:() => activeSouth,
+      onCompare:() => {
+        recordSkill("arch","s12","s12-compare");
+        return "古代多中心並存、後來制度統合、跨國補足受戒條件及刻經保存，是不同歷史現象。不能用今日單一主流樣貌倒推古代只有一個傳承。";
+      }
+    });
   })();
 
   // S13: Interactive SVG Thought Tree & Philosophy Accuracy
@@ -1629,9 +1949,11 @@
       yogacara: { s: "早年已有心念與六根觸境的基本認識分析。", b: "時期：約西元 4–5 世紀印度唯識學派（無著、世親等）｜寫成八識與認知轉依的精深心理哲學。", t: "「唯識心理學」：至西元 4–5 世紀方成形為嚴謹學派理論。" },
       trikaya: { s: "早年已有區別「老師血肉之身」與「他講的法」。", b: "時期：後世哲學統合期｜完整條理化出法身、報身、應化身三身理論。", t: "「佛的三種呈現身分」：是後世學者反思佛陀本質的系統整合論說。" }
     };
+    let selectedConcept=null;
     const pickNode = k => {
       const c = concepts[k];
       if (!c) return;
+      selectedConcept=k;
       allNodes("[data-mahac]").forEach(el => {
         if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", String(el.dataset.mahac === k));
         else el.querySelector("rect")?.setAttribute("stroke", el.dataset.mahac === k ? "var(--accent)" : "var(--line)");
@@ -1641,11 +1963,26 @@
       if (cOut) cOut.textContent = c.t;
     };
     allNodes("[data-mahac]").forEach(el => {
-      el.addEventListener("click", () => { pickNode(el.dataset.mahac); recordSkill("text", "s13", "s13-" + el.dataset.mahac); });
+      el.addEventListener("click", () => { pickNode(el.dataset.mahac); renderConceptLedger(); });
       if (el.tagName !== "BUTTON") {
-        el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickNode(el.dataset.mahac); recordSkill("text", "s13", "s13-" + el.dataset.mahac); } });
+        el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickNode(el.dataset.mahac); renderConceptLedger(); } });
       }
     });
+    const ledger=document.createElement("div");ledger.className="r83-workbench js-only";
+    ledger.innerHTML='<strong>思想樹的根與新枝：保留兩層</strong><p>選一個思想節點，再收錄它的早期基礎及後來發展。比較兩組之後，才能看見思想延續不代表完整體系自古存在。</p><div id="s13-pair-list" class="r83-order-list"></div><div class="r83-controls"><button type="button" id="s13-pair-add" disabled>收錄這組根與枝</button><button type="button" id="s13-pair-undo" disabled>取回最後一組</button><button type="button" id="s13-pair-compare" disabled>比較思想發展</button></div><p id="s13-pair-status" role="status"></p>';
+    cOut?.after(ledger);
+    const conceptKeys=[],pairList=ledger.querySelector("#s13-pair-list"),pairStatus=ledger.querySelector("#s13-pair-status");
+    function renderConceptLedger(){
+      pairList.replaceChildren(...conceptKeys.map(k=>{const c=concepts[k],box=document.createElement("div");box.className="r83-snapshot-grid";for(const t of [["早期材料",c.s],["後來發展",c.b]]){const x=document.createElement("div");x.className="r83-snapshot-card";const h=document.createElement("strong");h.textContent=t[0];const p=document.createElement("p");p.textContent=t[1];x.append(h,p);box.append(x);}return box;}));
+      ledger.querySelector("#s13-pair-add").disabled=!selectedConcept||conceptKeys.includes(selectedConcept);
+      ledger.querySelector("#s13-pair-undo").disabled=!conceptKeys.length;
+      ledger.querySelector("#s13-pair-compare").disabled=conceptKeys.length<2;
+      pairStatus.textContent="已收錄 "+conceptKeys.length+" 組不同思想的發展對照。";
+    }
+    ledger.querySelector("#s13-pair-add").addEventListener("click",()=>{if(selectedConcept&&!conceptKeys.includes(selectedConcept))conceptKeys.push(selectedConcept);renderConceptLedger();});
+    ledger.querySelector("#s13-pair-undo").addEventListener("click",()=>{conceptKeys.pop();renderConceptLedger();});
+    ledger.querySelector("#s13-pair-compare").addEventListener("click",()=>{pairStatus.textContent="思想有歷史關聯，不代表其後來的完整理論已見於佛陀時代；歷史年代與宗教價值仍要分別評估。";recordSkill("text","s13","s13-pairs");});
+    renderConceptLedger();
     const vOut = $("#s13-bvacana-out");
     allNodes("[data-bvacana]").forEach(b => b.addEventListener("click", () => {
       allNodes("[data-bvacana]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
@@ -1807,10 +2144,18 @@
     const sel = $("#s14-text-select"), out = $("#s14-desk-out"), badge = $("#s14-step-badge");
     const stepBtns = allNodes("[data-fstep]");
     let curKey = "nikaya", stepIdx = 0, showAll = false;
+    const seenSteps = new Set([0]);
+    let dossierProgress = null, dossierSubmit = null;
+    function updateDossier() {
+      if (!showAll) seenSteps.add(stepIdx);
+      if (dossierSubmit) dossierSubmit.disabled = seenSteps.size !== 4;
+      if (dossierProgress) dossierProgress.textContent = "此案已逐步調閱 " + seenSteps.size + "／4；展開總覽不等於逐步調閱。";
+    }
     const stepNames = ["調閱版本・年代・語言・經錄", "比較實際文字與異文", "對照支持與相異證據", "蓋上具限制的暫時判斷"];
 
     const renderDesk = () => {
       const t = texts[curKey] || texts.nikaya;
+      updateDossier();
       if (badge) badge.textContent = showAll ? `已展開全部 4 個調查步驟｜${t.title}` : `調查進度：步驟 ${stepIdx + 1}／4（${stepNames[stepIdx]}）`;
       stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(showAll || i === stepIdx)));
       if (!out) return;
@@ -1821,11 +2166,24 @@
       }
     };
 
-    sel?.addEventListener("change", () => { curKey = sel.value; stepIdx = 0; showAll = false; renderDesk(); });
-    stepBtns.forEach(b => b.addEventListener("click", () => { stepIdx = Number(b.dataset.fstep) || 0; showAll = false; renderDesk(); recordSkill("text", "s14", "s14-dossier"); }));
-    $("#s14-next-clue")?.addEventListener("click", () => { showAll = false; stepIdx = Math.min(3, stepIdx + 1); renderDesk(); recordSkill("text", "s14", "s14-dossier"); });
-    $("#s14-all-clues")?.addEventListener("click", () => { showAll = true; renderDesk(); recordSkill("text", "s14", "s14-dossier"); });
-    $("#s14-reset-desk")?.addEventListener("click", () => { stepIdx = 0; showAll = false; renderDesk(); });
+    sel?.addEventListener("change", () => { curKey = sel.value; seenSteps.clear(); stepIdx = 0; showAll = false; renderDesk(); });
+    stepBtns.forEach(b => b.addEventListener("click", () => { stepIdx = Number(b.dataset.fstep) || 0; showAll = false; renderDesk(); }));
+    $("#s14-next-clue")?.addEventListener("click", () => { showAll = false; stepIdx = Math.min(3, stepIdx + 1); renderDesk(); });
+    $("#s14-all-clues")?.addEventListener("click", () => { showAll = true; renderDesk(); });
+    $("#s14-reset-desk")?.addEventListener("click", () => { seenSteps.clear(); stepIdx = 0; showAll = false; renderDesk(); });
+    if (out) {
+      const panel = document.createElement("div");
+      panel.className = "r83-workbench js-only";
+      panel.innerHTML = '<p id="s14-dossier-progress" role="status"></p><button type="button" id="s14-submit-dossier" disabled>收好這份查證筆記</button>';
+      out.after(panel);
+      dossierProgress = panel.querySelector("#s14-dossier-progress");
+      dossierSubmit = panel.querySelector("#s14-submit-dossier");
+      dossierSubmit.addEventListener("click", () => {
+        if (seenSteps.size !== 4) return;
+        recordSkill("text", "s14", "s14-dossier");
+        dossierProgress.textContent = "案卷四步已逐項調閱。這只是查證練習紀錄，不是對經典真偽的認證。";
+      });
+    }
     renderDesk();
 
     const p223 = $("#s14-p-t223"), p250 = $("#s14-p-t250"), p251 = $("#s14-p-t251"), pSkt = $("#s14-p-skt");
@@ -1886,6 +2244,7 @@
   // S15: Interactive Village Courtyard Hotspots & Cultural Shift Explorer (6 zones)
   (() => {
     const visited = new Set(["filial"]);
+    let currentScene="filial";
     const out = $("#s15-out"), badge = $("#s15-scene-badge"), cnt = $("#s15-visited-count"), bTxt = $("#s15-before-txt"), aTxt = $("#s15-after-txt");
     const scenes = {
       filial: {
@@ -1902,9 +2261,9 @@
       },
       work: {
         b: "目前探索現場：3. 寺院菜園與耕種",
-        before: "古印度律藏規定出家人不能自己耕種開墾，食物全靠每天早晨出門托缽取得。",
+        before: "古印度早期出家戒律限制挖土與損害植物；食物多依托缽或應邀接受施主供養，並非只有每天出門托缽一種方式。",
         after: "遭中國批評「不耕而食」後，逐步形成寺院自給自足的莊園耕種與「一日不作，一日不食」農禪制度。",
-        t: "【托缽 vs 自耕農禪】從原本完全靠沿門乞食不能種田，在中國社會現實壓力下轉變成農禪自耕傳統。"
+        t: "【托缽 vs 自耕農禪】從主要仰賴在家施主供養的出家理想，在中國社會的經濟與制度壓力下，部分寺院發展農禪自耕傳統。"
       },
       blessing: {
         b: "目前探索現場：4. 祈福超度與民間法會",
@@ -1914,7 +2273,7 @@
       },
       food: {
         b: "目前探索現場：5. 齋堂三餐與全素",
-        before: "早期印度戒律（MN 55）禁止大象等十種肉，但允許「不見、不聞、不疑為己而殺」的三淨肉。",
+        before: "巴利《中部》MN 55 說明不見、不聞、不疑為自己而殺的三淨肉；巴利律藏《大品》Kd 6 另列不得食用的特定肉類，兩處來源不可混稱為同一經文。",
         after: "到中國後結合大乘不殺生經典與六世紀梁武帝強力推動，一路演變至約十世紀才成為漢傳全面素食規矩。",
         t: "【三淨肉到十世紀全面素食】早年印度律藏本來就允許三淨肉；十世紀後全面吃全素是漢傳自己的重要發展，不可反過去批評守三淨肉的南傳比丘。"
       },
@@ -1927,6 +2286,7 @@
     };
     allNodes("[data-cscene]").forEach(b => b.addEventListener("click", () => {
       const k = b.dataset.cscene;
+      currentScene=k;
       visited.add(k);
       allNodes("[data-cscene]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       const s = scenes[k] || scenes.filial;
@@ -1936,6 +2296,13 @@
       if (aTxt) aTxt.textContent = s.after;
       if (out) out.textContent = s.t;
     }));
+    createSnapshotBench({
+      anchor:out,id:"s15-snapshot",title:"文化改變前後的對照",
+      intro:"到兩處不同的村莊場景收集紀錄，例如家族與齋堂。保存時保留早期已存在的做法與後來適應，不能只留下改變的一半。",
+      items:Object.fromEntries(Object.entries(scenes).map(([k,s])=>[k,{title:s.b,lines:["早期："+s.before,"後來："+s.after]}])),
+      readKey:()=>currentScene,
+      onCompare:()=>{recordSkill("arch","s15","s15-adaptation");return "不同社會條件使制度與儀式產生適應；後來改變不必然等於欺騙，早期已有的觀念也不代表後來每一項制度都是原樣。";}
+    });
   })();
 
   // S16: Physical 6-Book Case + Dual Open-Folio Comparison Workbench (splits Tiansheng & Dafan!) (R8.1 P0 #4)
@@ -2003,14 +2370,56 @@
       }
     };
 
-    const opened = new Set(["early_agama", "tiansheng"]);
+    // R8.2: directly checked CBETA witnesses, not research summaries.
+    const verifiedBooks = {
+  "jingde": [
+    {
+      "label": "《景德傳燈錄》",
+      "locator": "T51 no. 2076 p. 205b27–29",
+      "quote": "吾以清淨法眼涅槃妙心實相無相微妙正法將付於汝。汝當護持。并勅阿難副貳傳化無令斷絕。",
+      "url": "https://github.com/cbeta-git/xml-p5/blob/master/T/T51/T51n2076.xml",
+      "meaning": "此段記有迦葉護持法與阿難助傳；未敘述花或微笑。"
+    }
+  ],
+  "tiansheng": [
+    {
+      "label": "《天聖廣燈錄》",
+      "locator": "X78 no. 1553 p. 428c02–05",
+      "quote": "如來在靈山說法。諸天献華。世尊持華示眾。迦葉微笑。",
+      "url": "https://github.com/cbeta-git/xml-p5/blob/master/X/X78/X78n1553.xml",
+      "meaning": "多出了靈山、持華與微笑的細節。"
+    }
+  ],
+  "dafan": [
+    {
+      "label": "《決疑經》X26 本",
+      "locator": "X01 no. 26 p. 418c18–21",
+      "quote": "爾時世尊即拈奉獻□色婆羅華。瞬目揚眉。示諸大眾。是時大眾。默然毋措。□□有迦葉□□破顏微笑",
+      "url": "https://github.com/cbeta-git/xml-p5/blob/master/X/X01/X01n0026.xml",
+      "meaning": "新增瞬目揚眉與大眾默然。□是原版缺字，不自行猜補。"
+    },
+    {
+      "label": "《決疑經》X27 本",
+      "locator": "X01 no. 27 p. 442a07–12",
+      "quote": "於時長老摩訶迦葉。見佛拈華示眾佛事。即今廓然。破顏微笑。佛即告言是也。我有正法眼藏涅槃妙心。實相無相微妙法門。不立文字。教外別傳。",
+      "url": "https://github.com/cbeta-git/xml-p5/blob/master/X/X01/X01n0027.xml",
+      "meaning": "本版明寫不立文字與教外別傳。兩本不能合併成一段原文。"
+    }
+  ]
+};
+    Object.assign(books.jingde, { juanLocator: "T51 no. 2076 p. 205b27–29", verifiedExcerpt: null, judgment: "所核段落記有付法與阿難助傳，未敘持華微笑；不能由局部缺載推出歷史上絕無此事。" });
+    Object.assign(books.tiansheng, { juanLocator: "X78 no. 1553 p. 428c02–05", verifiedExcerpt: null, missingMaterial: "已取得指定 CBETA 電子版段落，未逐頁校對原刻掃描。", judgment: "所核段落明載持華、迦葉微笑；1036 年刊行與1029 年編成須分開，不能確定故事首次口傳時間。" });
+    Object.assign(books.dafan, { juanLocator: "X01 no. 26 p. 418c18–21；X01 no. 27 p. 442a07–12", verifiedExcerpt: null, missingMaterial: "已取得兩種 CBETA 指定段落；X26 有缺字，仍未取得可確定作者、初稿與成書年代的早期見證。", judgment: "兩本皆出現拈華微笑，卻有不同細節；不立文字、教外別傳在 X27 原文可見。不可由後出文本倒推佛世實錄。" });
+    books.early_agama.verifiedExcerpt = null;
+    const opened = new Set();
     let targetSlot = "A", slotA = "early_agama", slotB = "tiansheng";
     const flipState = { a: false, b: false };
     const cnt = $("#s16-opened-count"), out = $("#s16-out"), slotBCard = $("#s16-slot-b"), matrixEl = $("#s16-diff-matrix");
 
-    const buildMetaList = (b, flipped) => {
-      const origLine = b.verifiedExcerpt
-        ? `<li><strong>已核對原文／範圍：</strong>${b.verifiedExcerpt}</li>`
+    const buildMetaList = (b, flipped, key) => {
+      const witnesses = verifiedBooks[key] || [];
+      const origLine = witnesses.length
+        ? witnesses.map(w => `<li class="s16-evidence-leaf"><strong>${w.label} · ${w.locator}</strong><blockquote>${w.quote}</blockquote><p>${w.meaning}</p><a class="src" href="${w.url}" target="_blank" rel="noopener noreferrer">查看 CBETA 原文</a></li>`).join("")
         : `<li><strong>已核對原文／範圍：</strong><em>目前尚未取得可逐字核實原文全文（依公開目錄與研究綜述報告）</em></li>`;
       if (!flipped) {
         return `
@@ -2034,7 +2443,7 @@
       if ($("#s16-" + prefix + "-tag")) $("#s16-" + prefix + "-tag").textContent = label;
       if ($("#s16-" + prefix + "-title")) $("#s16-" + prefix + "-title").textContent = b.title;
       const metaEl = $("#s16-" + prefix + "-meta");
-      if (metaEl) metaEl.innerHTML = buildMetaList(b, flipState[prefix]);
+      if (metaEl) metaEl.innerHTML = buildMetaList(b, flipState[prefix], key);
       const flipBtn = document.querySelector(`[data-s16flip="${prefix}"]`);
       if (flipBtn) {
         flipBtn.setAttribute("aria-pressed", String(flipState[prefix]));
@@ -2059,9 +2468,9 @@
         if (slotBCard) slotBCard.hidden = false;
         renderBook("b", slotB, "比較欄 B");
         if (matrixEl) {
-          matrixEl.innerHTML = `<strong>並排對比焦點：</strong><u>${books[slotA].title}</u>（${books[slotA].composedDate}） ⇄ <u>${books[slotB].title}</u>（${books[slotB].composedDate}）。點擊上方兩冊書卡上的「翻到內頁檢視原文與缺失」，即可分層核對該書是否取得逐字原文或僅屬書目摘要！`;
+          matrixEl.textContent = slotA === slotB ? "你拿了同一本書，換一本才有比較價值。" : !flipState.a || !flipState.b ? "任選兩冊、翻開內頁：找一找後代增加了哪些詞句。" : [slotA,slotB].includes("jingde") && [slotA,slotB].includes("tiansheng") ? "找到變化了！較早的傳法段未寫花與微笑，較晚的段落明載持華與迦葉微笑。這是兩段文字的差異，不是佛世現場的錄影。" : "比較完成：留意哪些字句有實際原文，哪些材料仍未取得；沒有原文的格子不能當作不存在的證明。";
         }
-        if (out) out.textContent = `目前並排比較：【A】${books[slotA].title} ⇄ 【B】${books[slotB].title}。已將《天聖廣燈錄》(1029/1036) 與《決疑經》(宋後) 拆為獨立檔案，可任意抽選六書任兩本交換位置。`;
+        if (out) out.textContent = `桌上有 ${books[slotA].title} 與 ${books[slotB].title}。拖一本書到左右桌面，或先選桌面再點書；翻開內頁才算完成檢閱。`;
       } else {
         if (slotBCard) slotBCard.hidden = true;
         if (matrixEl) matrixEl.innerHTML = `<strong>單一文獻精讀模式：</strong>目前只抽出 <u>${books[slotA].title}</u>（成書：${books[slotA].composedDate}）。點選「下一步抽書放入：右側比較台 B」可隨時加開第二本書對讀。`;
@@ -2073,25 +2482,43 @@
       targetSlot = b.dataset.s16target === "B" ? "B" : "A";
       renderDesk();
     }));
+    const awardComparison = () => { if (slotA && slotB && slotA !== slotB && flipState.a && flipState.b) recordSkill("text", "s16", "s16-chan"); };
     allNodes("[data-s16flip]").forEach(b => b.addEventListener("click", () => {
       const slot = b.dataset.s16flip === "b" ? "b" : "a";
       flipState[slot] = !flipState[slot];
+      const key = slot === "a" ? slotA : slotB;
+      if (key && flipState[slot]) opened.add(key);
       renderDesk();
+      if (flipState[slot] && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) $("#s16-" + slot + "-meta")?.animate?.([{opacity:.35,transform:"translateX(7px)"},{opacity:1,transform:"translateX(0)"}],{duration:220});
+      awardComparison();
     }));
-    allNodes("[data-chan]").forEach(b => b.addEventListener("click", () => {
-      const k = b.dataset.chan;
-      if (!books[k]) return;
-      opened.add(k);
-      if (targetSlot === "B") slotB = k; else slotA = k;
+    const placeBook = (k, slot) => {
+      if (!Object.hasOwn(books,k)) return;
+      if (slot === "B") { if (slotB !== k) flipState.b = false; slotB = k; }
+      else { if (slotA !== k) flipState.a = false; slotA = k; }
+      targetSlot = slot;
       renderDesk();
-      if (slotA && slotB && slotA !== slotB) recordSkill("text", "s16", "s16-chan");
-    }));
+    };
+    allNodes("[data-chan]").forEach(b => {
+      b.draggable = true;
+      b.addEventListener("dragstart", e => e.dataTransfer?.setData("text/plain", "dhamma-book:" + b.dataset.chan));
+      b.addEventListener("click", () => placeBook(b.dataset.chan, targetSlot));
+    });
+    for (const slot of ["A", "B"]) {
+      const table = $("#s16-slot-" + slot.toLowerCase());
+      table?.addEventListener("dragover", e => { e.preventDefault(); });
+      table?.addEventListener("drop", e => {
+        e.preventDefault();
+        const value = e.dataTransfer?.getData("text/plain") || "";
+        if (value.startsWith("dhamma-book:")) placeBook(value.slice(12), slot);
+      });
+    }
     $("#s16-swap")?.addEventListener("click", () => {
       if (!slotB) return;
       [slotA, slotB] = [slotB, slotA];
       [flipState.a, flipState.b] = [flipState.b, flipState.a];
       renderDesk();
-      recordSkill("text", "s16", "s16-chan");
+      awardComparison();
     });
     $("#s16-clear-b")?.addEventListener("click", () => {
       slotB = null;
@@ -2101,6 +2528,7 @@
     $("#s16-reset")?.addEventListener("click", () => {
       slotA = "early_agama"; slotB = "tiansheng"; targetSlot = "A";
       flipState.a = false; flipState.b = false;
+      opened.clear();
       renderDesk();
     });
     renderDesk();
@@ -2152,6 +2580,8 @@
       }
     };
     let cur = "tb1", pickArch = null, pickFaith = null, peeled = false;
+    const solved=new Set();
+    let progress=null;
     const tText = $("#s17-item-text"), tOut = $("#s17-result"), archTxt = $("#s17-layer-arch-txt"), faithTxt = $("#s17-layer-faith-txt");
     const faithCard = $("#s17-layer-faith"), peelBtn = $("#s17-peel-toggle");
     const renderLayers = () => {
@@ -2168,12 +2598,18 @@
       if (!pickArch || !pickFaith || !tOut) return;
       const d = items[cur];
       const ok = pickArch === d.recArch && pickFaith === d.recFaith;
-      tOut.textContent = (ok ? "✓ 拆解得非常清楚！" : "再調整其中一邊試試看：") + d.why;
+      const detail=d.why.replace(/^✓\s*[^！!]*[！!]\s*/,"");
       if (ok) {
-        recordSkill("faith", "s17", "s17-split");
+        solved.add(cur);
+        tOut.textContent="✓ 拆解得非常清楚！"+detail;
+        if(solved.size>=2)recordSkill("faith","s17","s17-split");
       } else {
-        recordTicket("s17-split", "第 17 關・雙面線索分離器", d.label, "「檔案有無」或「信仰詮釋」分類與史料記載還沒對齊", "跨區史料檔案與宗派信仰意義應各自獨立評估，不互相當成另一邊的替代品。", d.why);
+        solved.delete(cur);
+        const wrong=[pickArch!==d.recArch?"檔案層":null,pickFaith!==d.recFaith?"信仰層":null].filter(Boolean);
+        tOut.textContent="待修正："+wrong.join("、")+"。"+detail;
+        recordTicket("s17-split-"+cur, "第 17 關・雙面線索分離器", d.label, "「檔案有無」或「信仰詮釋」分類與史料記載還沒對齊", "跨區史料檔案與宗派信仰意義應各自獨立評估，不互相當成另一邊的替代品。", d.why);
       }
+      if(progress)progress.textContent="已完成 "+solved.size+"／4 份雙層案例；至少兩份不同案例才取得比較線索。";
     };
     peelBtn?.addEventListener("click", () => { peeled = !peeled; renderLayers(); });
     allNodes("[data-tibet-item]").forEach(b => b.addEventListener("click", () => {
@@ -2195,6 +2631,8 @@
       allNodes("[data-tfaith]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       evalPair();
     }));
+    progress=document.createElement("p");progress.id="s17-case-progress";progress.className="r83-progress js-only";progress.setAttribute("role","status");progress.textContent="已完成 0／4 份雙層案例。";
+    tOut?.after(progress);
     renderLayers();
   })();
 
@@ -2241,6 +2679,80 @@
     allNodes("[data-pol]").forEach(c => c.addEventListener("change", calc));
     $("#s18-reset")?.addEventListener("click", () => { allNodes("[data-pol]").forEach(c => { c.checked = false; }); calc(); });
     calc();
+
+    // Deterministic, explicitly fictional archival preservation experiment.
+    // Individual manuscript identity survives only while at least one copy exists.
+    const mount = $("#politics .play");
+    if (mount) {
+      const board = document.createElement("section");
+      board.className = "r83-workbench js-only";
+      board.setAttribute("aria-labelledby", "s18-copy-title");
+      board.innerHTML = '<h3 id="s18-copy-title">藏書救援：你只有三次抄寫機會</h3><p>這是虛構的三館三卷實驗，不是古代史料或損失機率。甲館原有三份不同經卷，乙、丙館起初沒有複本。先決定抄哪卷、存哪裡，再模擬一館失去全部藏書。</p><p id="s18-copy-budget" class="r83-progress"></p><div id="s18-copy-grid" class="r83-copy-grid"></div><div class="r83-controls"><label>要抄的經卷 <select id="s18-copy-book"><option value="甲卷">甲卷</option><option value="乙卷">乙卷</option><option value="丙卷">丙卷</option></select></label><label>存入哪一館 <select id="s18-copy-dest"><option value="乙館">乙館</option><option value="丙館">丙館</option><option value="甲館">甲館</option></select></label><button type="button" id="s18-copy-send">抄寫一份複本</button></div><div class="r83-controls"><label>模擬哪一館失去藏書 <select id="s18-copy-disaster"><option value="甲館">甲館</option><option value="乙館">乙館</option><option value="丙館">丙館</option></select></label><button type="button" id="s18-copy-shock">模擬藏書消失</button><button type="button" id="s18-copy-undo" disabled>復原上一步</button><button type="button" id="s18-copy-reset">重新開局</button></div><p id="s18-copy-result" class="result" role="status"></p>';
+      mount.append(board);
+      const q = id => board.querySelector("#s18-copy-" + id);
+      const books = ["甲卷", "乙卷", "丙卷"], places = ["甲館", "乙館", "丙館"];
+      const initial = () => ({ sites: { "甲館": [...books], "乙館": [], "丙館": [] }, budget: 3, lostSite: null });
+      let state = initial(), history = [], triedWithCopy = false, triedWithoutCopy = false;
+      const surviving = () => books.filter(b => places.some(p => state.sites[p].includes(b)));
+      function renderCopies(message) {
+        q("budget").textContent = "剩餘抄寫機會：" + state.budget + "／3；現在仍有複本的不同經卷：" + surviving().length + "／3";
+        q("grid").replaceChildren(...places.map(p => {
+          const item = document.createElement("div");
+          item.className = "r83-copy-site";
+          const heading = document.createElement("strong");
+          heading.textContent = p + (state.lostSite === p ? "（藏書已消失）" : "");
+          item.append(heading);
+          books.forEach(b => {
+            const book = document.createElement("span");
+            const exists = state.sites[p].includes(b);
+            book.className = "r83-copy-book" + (exists ? " is-present" : "");
+            book.textContent = b + (exists ? " · 存" : " · 無");
+            item.append(book);
+          });
+          return item;
+        }));
+        q("send").disabled = !state.budget || !!state.lostSite;
+        q("shock").disabled = !!state.lostSite;
+        q("undo").disabled = history.length === 0;
+        q("result").textContent = message;
+      }
+      const remember = () => history.push(JSON.parse(JSON.stringify(state)));
+      q("send").addEventListener("click", () => {
+        const b = q("book").value, p = q("dest").value;
+        if (!state.budget || state.lostSite || !books.includes(b) || !places.includes(p)) return;
+        if (state.sites[p].includes(b)) { renderCopies(p + "已經有" + b + "；沒有消耗抄寫機會，請選另一館或另一卷。"); return; }
+        if (!surviving().includes(b)) return;
+        remember();
+        state.sites[p].push(b);
+        state.budget--;
+        renderCopies(b + "已新增一份異地複本。現在可再分散其他經卷，或模擬藏書消失。");
+      });
+      q("shock").addEventListener("click", () => {
+        const p = q("disaster").value;
+        if (state.lostSite || !places.includes(p)) return;
+        remember();
+        state.sites[p] = [];
+        state.lostSite = p;
+        const remain = surviving(), lost = books.filter(b => !remain.includes(b));
+        if (p === "甲館") {
+          if (state.budget === 3) triedWithoutCopy = true;
+          else triedWithCopy = true;
+        }
+        const compared = triedWithCopy && triedWithoutCopy;
+        renderCopies(p + "藏書消失。仍可查閱：" + (remain.join("、") || "沒有") + "；已無任何複本：" + (lost.join("、") || "沒有") + "。" + (compared ? "已比較有無異地複本兩個情境：後人看到的材料取決於保存條件。" : "復原後改變抄寫安排，試試同一館消失但結果不同。"));
+        if (compared) recordSkill("arch", "s18", "s18-archive");
+      });
+      q("undo").addEventListener("click", () => {
+        if (!history.length) return;
+        state = history.pop();
+        renderCopies("已復原上一個操作；可以改變抄寫決策再比較。");
+      });
+      q("reset").addEventListener("click", () => {
+        state = initial(); history = []; triedWithCopy = false; triedWithoutCopy = false;
+        renderCopies("新開局：三份原卷都在甲館。");
+      });
+      renderCopies("先試不抄寫就讓甲館消失，再復原並留下異地複本。");
+    }
   })();
 
   // S19: 5-Stage Single-Temple Cross-Section Timeline (#s19-slider + Law/Vinaya Sync)
@@ -2286,9 +2798,11 @@
         t: "今天的日本同時看得到「代代相傳的家族住持寺院」與「嚴格獨身的本山道場及比丘尼僧眾」，切忌以偏概全。"
       }
     };
+    let currentEra = "india";
     const setEra = (k) => {
       const idx = Math.max(0, order.indexOf(k));
       const key = order[idx];
+      currentEra = key;
       const e = eras[key];
       allNodes("[data-jpera]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.jpera === key)));
       if (slider) slider.value = String(idx);
@@ -2305,6 +2819,16 @@
     slider?.addEventListener("input", () => setEra(order[Number(slider.value) || 0]));
     allNodes("[data-jpera]").forEach(b => b.addEventListener("click", () => setEra(b.dataset.jpera)));
     setEra("india");
+    createSnapshotBench({
+      anchor:out, id:"s19-snapshot", title:"寺院制度的時光對照",
+      intro:"滑到兩個不同時代，將國家法律線、僧團規範及寺院生活固定在 A／B 格。例如比較江戶與明治。",
+      items:Object.fromEntries(order.map(k=>[k,{title:eras[k].b,lines:["國家法律："+eras[k].law,"宗派戒律："+eras[k].vinaya,"生活："+eras[k].ti]}])),
+      readKey:()=>currentEra,
+      onCompare:()=> {
+        recordSkill("check","s19","s19-compare");
+        return "國家解除刑罰不是宗派要求所有人結婚，寺院的實際制度也不等於早期律藏的原始規範。";
+      }
+    });
   })();
 
   // S20: Women Ordination Relay Map + Place Chips + Dual Viewpoint Scale + Zoom Readout
@@ -2338,6 +2862,49 @@
         ? "支持跨派別協力恢復的一方指出：古戒本曾記錄特殊情況下的變通做法，而且現存漢傳法脈當年就是靠斯里蘭卡幫忙跨海接起來的！"
         : "強調依本派舊律條嚴守的一方認為：既然該地本派原有尼眾傳承已中斷，就不能隨便拿別派戒規來替換算數——兩方各有依據，本館不代裁判誰對誰錯。";
     }));
+
+    const relayHost = $("#women .play");
+    if (relayHost) {
+      const panel = document.createElement("section"); panel.className = "r83-workbench js-only";
+      panel.innerHTML = '<h3>把四份受戒歷史檔案排回年代</h3><p>用上下移動把檔案排序。這是年代排列，不是一條從未中斷的傳承線；地圖及原有說明可隨時查閱。</p><div id="s20-order-list" class="r83-order-list"></div><div class="r83-controls"><button type="button" id="s20-order-check">檢查年代順序</button><button type="button" id="s20-order-reset">重新打散</button></div><p id="s20-order-status" role="status"></p>';
+      relayHost.append(panel);
+      const list = panel.querySelector("#s20-order-list"), result = panel.querySelector("#s20-order-status");
+      const chronological = ["early","nanjing","revival96","bhutan"];
+      let ordering = ["bhutan","early","revival96","nanjing"];
+      function renderOrder() {
+        list.replaceChildren(...ordering.map((k,i) => {
+          const row = document.createElement("div"); row.className = "r83-order-card"; row.dataset.relayOrder = k;
+          const info = document.createElement("div");
+          const name = document.createElement("strong"); name.textContent = (i+1) + ". " + focusTitle[k];
+          const detail = document.createElement("p"); detail.textContent = relays[k]; info.append(name,detail);
+          const ctr = document.createElement("div"); ctr.className = "r83-order-actions";
+          for (const delta of [-1,1]) {
+            const b = document.createElement("button"); b.type = "button"; b.textContent = delta < 0 ? "上移" : "下移";
+            b.dataset.move = delta < 0 ? "up" : "down"; b.setAttribute("aria-label",(delta<0?"上移":"下移")+focusTitle[k]);
+            b.disabled = i+delta<0 || i+delta>=ordering.length;
+            b.addEventListener("click", () => {
+              [ordering[i],ordering[i+delta]]=[ordering[i+delta],ordering[i]];
+              renderOrder(); result.textContent = "已移動 " + focusTitle[k] + "。";
+              const newRow = list.querySelector('[data-relay-order="'+k+'"]');
+              const nextButton = newRow?.querySelector('button[data-move="'+b.dataset.move+'"]:not([disabled])') || newRow?.querySelector("button:not([disabled])");
+              nextButton?.focus();
+            });
+            ctr.append(b);
+          }
+          row.append(info,ctr);return row;
+        }));
+      }
+      panel.querySelector("#s20-order-check").addEventListener("click", () => {
+        const wrong = ordering.findIndex((k,i)=>k!==chronological[i]);
+        if(wrong>=0){result.textContent="第 "+(wrong+1)+" 格還未排對；可回頭看每份檔案的年代，移動後再查。";return;}
+        result.textContent="年代排列完成：早期文獻、5 世紀渡海、1990 年代復戒、2022／2025 不丹授戒。史料只證明不同事件，不能把空缺年代補成無間斷師承。";
+        recordSkill("arch","s20","s20-chronology");
+      });
+      panel.querySelector("#s20-order-reset").addEventListener("click",()=>{ordering=["bhutan","early","revival96","nanjing"];renderOrder();result.textContent="已重新打散。";});
+      renderOrder();
+      result.textContent="先看年代，再上下移動檔案。";
+    }
+
   })();
 
   // S21: Taiwan Photo Synchronizer (#s21-slider) + Modern Myths
@@ -2370,6 +2937,53 @@
       allNodes("[data-modclaim]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       if (mOut) mOut.textContent = myths[b.dataset.modclaim] || "";
     }));
+
+    const photoGrid = $("#s21-photo-grid");
+    if (photoGrid) {
+      const cards = [...photoGrid.querySelectorAll("[data-twphoto]")];
+      const kinds = { qing:"historical", jp:"historical", postwar:"modern", modern:"modern" };
+      const panel = document.createElement("section"); panel.className = "r83-workbench js-only";
+      panel.innerHTML = '<h3>照片鑑識桌：別把新照片當舊證據</h3><p>從下方四張照片選一張，把它放進同時代歷史照片或當代實景的證據盤。可以回頭調閱拍攝資訊，隨時取回重放。</p><div class="r83-snapshot-grid" id="s21-photo-bins"><div class="r83-snapshot-card"><strong>同時代歷史照片</strong><div id="s21-bin-historical"></div></div><div class="r83-snapshot-card"><strong>當代實景／公共建築</strong><div id="s21-bin-modern"></div></div></div><div class="r83-photo-desk" id="s21-photo-selected"></div><div class="r83-controls"><button type="button" id="s21-place-historical">放入歷史照片盤</button><button type="button" id="s21-place-modern">放入當代實景盤</button><button type="button" id="s21-photo-reset">全部取回</button></div><p id="s21-photo-status" role="status"></p>';
+      photoGrid.before(panel);
+      const result = panel.querySelector("#s21-photo-status"), desk = panel.querySelector("#s21-photo-selected");
+      const placed = new Map(), selections = new Map();
+      let selected = "qing";
+      const labelFor = k => cards.find(c=>c.dataset.twphoto===k)?.querySelector("h4")?.textContent || k;
+      function showSelected() {
+        const card = cards.find(c=>c.dataset.twphoto===selected);
+        if(!card)return;
+        const img=card.querySelector("img"), tag=card.querySelector(".tag");
+        desk.replaceChildren();
+        if(img) { const copy=img.cloneNode(false);copy.loading="lazy";copy.removeAttribute("style");desk.append(copy); }
+        const p=document.createElement("p"); p.textContent=labelFor(selected)+"｜"+(tag?.textContent||"拍攝資訊待查");desk.append(p);
+        for(const [k,b] of selections)b.setAttribute("aria-pressed",String(k===selected));
+      }
+      function showBins() {
+        for(const kind of ["historical","modern"]){
+          const bin=panel.querySelector("#s21-bin-"+kind);
+          bin.replaceChildren(...[...placed].filter(([,v])=>v===kind).map(([k])=>{
+            const b=document.createElement("button");b.type="button";b.textContent="取回："+labelFor(k);
+            b.addEventListener("click",()=>{placed.delete(k);selected=k;showBins();showSelected();selections.get(k)?.focus();result.textContent="已取回該照片。";});return b;
+          }));
+        }
+      }
+      for(const card of cards){
+        const k=card.dataset.twphoto,b=document.createElement("button");b.type="button";b.dataset.photoSelect=k;b.textContent="送到鑑識桌";
+        card.append(b);selections.set(k,b);
+        b.addEventListener("click",()=>{selected=k;showSelected();result.textContent="已選取 "+labelFor(k)+"，請依拍攝年代及實際可證範圍放入證據盤。";desk.scrollIntoView({block:"nearest",behavior:"auto"});panel.querySelector("#s21-place-historical").focus({preventScroll:true});});
+      }
+      const place = kind => {
+        if (kinds[selected]!==kind) { result.textContent="先讀照片拍攝資訊。組織創立年代不是照片拍攝年代；照片只能證明它所記錄的場景，不足以單獨證明整段歷史。";return; }
+        placed.set(selected,kind);showBins();
+        result.textContent="已放入："+labelFor(selected)+"（"+placed.size+"／4）。"+(placed.size===4?"兩張歷史照與兩張當代實景已分開；現代照片不可以倒推早期制度。":"可再選另一張照片。");
+        if(placed.size===4)recordSkill("arch","s21","s21-photo");
+      };
+      panel.querySelector("#s21-place-historical").addEventListener("click",()=>place("historical"));
+      panel.querySelector("#s21-place-modern").addEventListener("click",()=>place("modern"));
+      panel.querySelector("#s21-photo-reset").addEventListener("click",()=>{placed.clear();selected="qing";showBins();showSelected();result.textContent="全部取回，重新比較。";});
+      showBins();showSelected();result.textContent="先查看拍攝資訊，再決定哪一盤適合它。";
+    }
+
   })();
 
   // S22: Final Detective Desk, Commemorative Card & Environment-Aware Scannable QR PNG Share
@@ -2865,10 +3479,13 @@
       }
       if (customInput) customInput.value = get("custom") || "";
     } catch {}
-    customInput?.addEventListener("input", audit);
+    customInput?.addEventListener("input", () => {
+      checks.forEach(c => { c.checked = false; });
+      audit();
+    });
     checks.forEach(c => c.addEventListener("change", () => {
       audit();
-      if (checks.some(x => x.checked) && !stats.check.has("s22-checks")) {
+      if (checks.length === 7 && checks.every(x => x.checked) && (customInput?.value || selected || "").trim() && !stats.check.has("s22-checks")) {
         recordSkill("check", "s22-checks", "s22-checks");
       }
     }));

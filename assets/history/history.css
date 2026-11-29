@@ -973,3 +973,64 @@ html:not(.enhanced) .choices:has(button[data-feedback]){display:none}
   .art{max-width:260px}
   .chapter h2,.research-sec h2{break-after:avoid}
 }
+
+/* R8.2: tactile museum objects, readable controls, actual card movement. */
+#four .s01-visitor-figure{cursor:pointer;min-height:130px;position:relative;overflow:hidden}
+#four .s01-visitor-figure .s01-figure-avatar{width:76px;height:76px;border-radius:18px;font-size:0;background-image:url("illustrations/s01-visitors.webp");background-size:530% auto;background-position:27% 43%;box-shadow:inset 0 0 12px #0004}
+#four #s01-fig-v2 .s01-figure-avatar{background-position:41% 43%}
+#four #s01-fig-v3 .s01-figure-avatar{background-position:55% 43%}
+#four #s01-fig-v4 .s01-figure-avatar{background-position:66% 43%}
+#four .s01-visitor-stage[data-context="modern"] .s01-figure-avatar{background-image:none;font-size:24px;border-radius:22px;background-color:var(--soft)}
+#four .s01-figure-state,.s16-book-tag{font-size:max(16px,.8em)}
+#four #s01-slip-card,#truth #s07-item-text{cursor:grab;background:var(--surface-elevated);border:2px solid var(--gold);border-radius:15px;box-shadow:0 5px 0 var(--stage-border);padding:16px;min-height:88px;transition:transform .2s ease,box-shadow .2s ease}
+#four #s01-slip-card:active,#truth #s07-item-text:active{cursor:grabbing;transform:translateY(3px);box-shadow:0 2px 0 var(--stage-border)}
+#truth #s07-drawers .drawer-box{min-height:155px;cursor:pointer;border-radius:12px 12px 18px 18px;border-bottom-width:7px;position:relative;padding-top:38px;background:linear-gradient(180deg,var(--surface-elevated),var(--surface))}
+#truth #s07-drawers .drawer-box::before{content:"";position:absolute;width:50px;height:10px;left:calc(50% - 25px);top:13px;border:2px solid var(--gold);border-radius:6px;background:var(--bg)}
+#truth #s07-drawers .drawer-box.is-drop-target{outline:3px dashed var(--gold);outline-offset:3px}
+#truth .s07-file-chip{display:block;padding:8px 10px;margin:6px 0;border-left:4px solid var(--gold);border-radius:6px;background:var(--soft);color:var(--ink);font-size:max(16px,.8em);cursor:grab}
+#truth #s07-item-text.is-dragging{opacity:.55}
+@media(max-width:540px){#truth #s07-drawers{grid-template-columns:1fr}#truth #s07-drawers .drawer-box{min-height:108px}}
+@media(prefers-reduced-motion:reduce){#four .s01-visitor-figure,#four #s01-slip-card,#truth #s07-item-text{transition:none;animation:none}}
+
+/* R8.2: tactile book objects and actual readable map labels */
+.atlas-stage svg .map-label.label-too-small{visibility:hidden}
+.s16-book-codex{min-height:136px;border-left:9px solid var(--gold);box-shadow:inset -5px 0 0 var(--line),0 4px 0 var(--line);cursor:grab;transition:transform .18s ease,box-shadow .18s ease}
+.s16-book-codex:active{cursor:grabbing;transform:translateY(3px);box-shadow:inset -5px 0 0 var(--line)}
+.s16-book-codex small,.s16-book-tag,.s16-folio-card,.s16-evidence-leaf{font-size:max(16px,1rem);line-height:1.65}
+.s16-evidence-leaf{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.s16-evidence-leaf blockquote{overflow-wrap:anywhere;margin:10px 0;font-weight:600}
+@media(prefers-reduced-motion:reduce){.s16-book-codex{transition:none}}
+
+/* R8.3: focused, reversible evidence exercises, no extra runtime dependencies. */
+.r83-workbench{margin-block:12px;padding:clamp(10px,2vw,18px);border:1px solid var(--line);border-radius:14px;background:var(--surface-elevated);min-width:0;overflow-wrap:anywhere}
+.r83-workbench h3{margin-top:0}
+.r83-progress{margin-block:8px;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+.r83-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-block:10px}
+.r83-controls>*{min-width:0;max-width:100%}
+.r83-controls label{display:grid;gap:6px;flex:1 1 12rem}
+.r83-controls select{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.r83-controls button,.r83-workbench button{min-height:44px;white-space:normal}
+.r83-copy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px;margin-block:12px}
+.r83-copy-site{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.r83-copy-book{padding:6px 8px;border:1px dashed var(--line);border-radius:8px;color:var(--muted)}
+.r83-copy-book.is-present{border-style:solid;border-color:var(--accent);color:var(--ink);font-weight:750}
+.jigsaw-slot.r83-drop-ready path{stroke:var(--accent);stroke-width:6;stroke-dasharray:9 5}
+@media(prefers-reduced-motion:reduce){.jigsaw-slot.r83-drop-ready{transition:none}}
+
+/* R8.3 evidence desk: real, fixed A/B selections and reversible chronology/photo sorting. */
+.r83-snapshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:10px;margin-block:12px}
+.r83-snapshot-card,.r83-order-card{min-width:0;padding:12px;border:1px solid var(--line);background:var(--bg);border-radius:10px;overflow-wrap:anywhere}
+.r83-snapshot-card p,.r83-order-card p{margin:8px 0 0}
+.r83-snapshot-card button{display:block;width:100%;margin-top:8px;text-align:start}
+.r83-order-list{display:grid;gap:10px}
+.r83-order-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.r83-order-actions{display:grid;gap:8px}
+.r83-order-actions button{min-width:44px}
+.r83-photo-desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px}
+.r83-photo-desk img{width:100%;max-height:220px;object-fit:contain;border-radius:8px}
+@media(max-width:560px){.r83-order-card,.r83-photo-desk{grid-template-columns:minmax(0,1fr)}.r83-order-actions{grid-template-columns:1fr 1fr}}
+
+/* Compact evidence ledgers: the source story remains freely readable. */
+.r83-order-list:empty{display:none}
+.r83-order-list>.r83-snapshot-card{margin:0}
+.r83-order-list>.r83-snapshot-grid{margin:0}
