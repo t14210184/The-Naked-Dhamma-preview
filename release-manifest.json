@@ -1,11 +1,11 @@
 {
   "sourceRepo": "t14210184/The-Naked-Dhamma",
   "sourceBranch": "feature/history-v2-evidence-museum",
-  "commitSha": "980a4a0122c36536669a51119e59d4267ad0bc12",
+  "commitSha": "78d35fa935f188dcb2e67803ec04312470a05e70",
   "channel": "candidate-preview",
-  "generatedAt": "2026-11-29T14:37:51.284Z",
+  "generatedAt": "2026-11-29T15:18:25.214Z",
   "fileCount": 46,
-  "bundleSha256": "eda1a23401d9817f23ce89489b083ace485bedaad364e265dfcb039f7340c89f",
+  "bundleSha256": "fac6a604b6c8ca4950c64990e9de82555bcd95541f09bad5b4d7cb3ba12b6866",
   "files": [
     {
       "path": ".nojekyll",
@@ -109,13 +109,13 @@
     },
     {
       "path": "assets/history/history.css",
-      "bytes": 54342,
-      "sha256": "b064797c81323374395ca7e036d0a8b120dd9ee98c640b2053dea6aae418746a"
+      "bytes": 57550,
+      "sha256": "9ef4c41011d37ec87d2de2ded6454cb6f6cc3065dab37e2927c767e9dfe8d657"
     },
     {
       "path": "assets/history/history.js",
-      "bytes": 261361,
-      "sha256": "ba27daf392d42806de43165c10a571034619bb0b35e72dd7c096cf70c8e41f8a"
+      "bytes": 268212,
+      "sha256": "2bb9ab0d50ee42e50aefce330dad13fca9379cbcd4544f2c79f4d8a61f18ee3d"
     },
     {
       "path": "assets/history/illustrations/act1-diorama.webp",
@@ -194,18 +194,18 @@
     },
     {
       "path": "assets/history/research.js",
-      "bytes": 6484,
-      "sha256": "04ff0769531c062b72ff4a04494cca3a40cf294e8240f93650a7f4c8167bb03d"
+      "bytes": 6998,
+      "sha256": "73023c9e4606a8d03fe3072371a8a3860dab231db08ad3bfea0bd5c680987433"
     },
     {
       "path": "history-research.html",
-      "bytes": 783001,
-      "sha256": "357afcd54e6b5940a5bf37fdf2ccf84cc9ca6f2e5dd28122787bebd8aef813f2"
+      "bytes": 1022743,
+      "sha256": "33cf6dd05c6ef84150f70c37b1a5cf413a28af0f067a5f690afb7a8c551fa56b"
     },
     {
       "path": "history.html",
-      "bytes": 369094,
-      "sha256": "8abe086cbf853fe34acaa06d655e4d1ee2381fd8583af01c49b0b93ac268d74b"
+      "bytes": 440490,
+      "sha256": "7726a30037db9ce74108cd0aabdbf6847e2fcfaf0bd37e50a41bf5e90bdc91fd"
     },
     {
       "path": "index.html",
