@@ -1,11 +1,11 @@
 {
   "sourceRepo": "t14210184/The-Naked-Dhamma",
   "sourceBranch": "feature/history-v2-evidence-museum",
-  "commitSha": "0dd898715f58a1e60a7b46b7cc8a146249292f67",
+  "commitSha": "f2ab6e1c6afa4b962506dd7a1ca96da6a36850e8",
   "channel": "candidate-preview",
-  "generatedAt": "2026-11-29T09:52:39.253Z",
+  "generatedAt": "2026-11-29T12:52:55.473Z",
   "fileCount": 46,
-  "bundleSha256": "e2654ad005aefb6d9892dc3d0458c0e0f04170379b721c290ecb5c43a61bfeb7",
+  "bundleSha256": "ecad271e1f9fc593bc70b0f9529321f0b391f8f79bf71541eae6cfc701e22e2d",
   "files": [
     {
       "path": ".nojekyll",
@@ -109,13 +109,13 @@
     },
     {
       "path": "assets/history/history.css",
-      "bytes": 41413,
-      "sha256": "7d4b08625cc7a37d0153d0b3e3a4a6d1d145da78a04ac498c9791621e38f5faa"
+      "bytes": 47280,
+      "sha256": "172e93de069dd16d44d21299fd96c1e06854b7a5d5d6d7e39767dae8b873123f"
     },
     {
       "path": "assets/history/history.js",
-      "bytes": 188032,
-      "sha256": "5eb38ef790af4d225758a8ac24f5d9896599d459a81eb2b146d66eb4e6d11e6c"
+      "bytes": 205529,
+      "sha256": "cecf57d44dc4987250cde8bb74d8aaff2bbc826a9c75a5d8aaaf9e95085b1424"
     },
     {
       "path": "assets/history/illustrations/act1-diorama.webp",
@@ -199,13 +199,13 @@
     },
     {
       "path": "history-research.html",
-      "bytes": 737145,
-      "sha256": "d4313dea50c8c55a8b8633e8bba114297d0db82ce7849776885b1500107cdd0d"
+      "bytes": 774033,
+      "sha256": "b75659c3f0a100a3d135c873e4b1489d071d300d120ead58aafe7d0ef6b5e146"
     },
     {
       "path": "history.html",
-      "bytes": 322397,
-      "sha256": "92cbca344139a3bcf0066a389ff2a22fee94b17cc9345a4448bc5d9e8e7880a7"
+      "bytes": 357296,
+      "sha256": "156ab9cf0b144a1a6555a61cc95302637694fa7daab957d2c46e871c4b4e6d3a"
     },
     {
       "path": "index.html",
