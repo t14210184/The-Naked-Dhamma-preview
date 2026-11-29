@@ -1,0 +1,241 @@
+{
+  "sourceRepo": "t14210184/The-Naked-Dhamma",
+  "sourceBranch": "feature/history-v2-evidence-museum",
+  "commitSha": "45956c056f9a781d40cba7f58c2cd00979556a6b",
+  "channel": "candidate-preview",
+  "generatedAt": "2026-11-29T06:07:47.637Z",
+  "fileCount": 46,
+  "bundleSha256": "f7eae584c0ebee5895b6bef644ae3a8b2cd2abbab6fa0c9efa3c305ab4dc3166",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "assets/history/evidence/extra-kuthodaw-slab.jpg",
+      "bytes": 469074,
+      "sha256": "a88ba2b35b667ca3f00aa6f9ca1283345449e37ff5da9b9c464334e4787d6226"
+    },
+    {
+      "path": "assets/history/evidence/extra-kyoto-shinran.jpg",
+      "bytes": 139334,
+      "sha256": "27899347f49600e33244feb0b87c9662434ffbc516816af24f3f4e5e0b014632"
+    },
+    {
+      "path": "assets/history/evidence/extra-samye.jpg",
+      "bytes": 223162,
+      "sha256": "e33cb152c8ff289e906eb3fdb9ee69fe6c27d6b30acd0908cdabdf49031777f8"
+    },
+    {
+      "path": "assets/history/evidence/img01-bhabra-edict.jpg",
+      "bytes": 357001,
+      "sha256": "bc0a241e202d4df7a22724041400bd36779ebed3b083ffca38418f85581086f6"
+    },
+    {
+      "path": "assets/history/evidence/img01-lumbini-pillar.jpg",
+      "bytes": 292581,
+      "sha256": "26ce139092a406b03c1a0043879f2f6c6dd16f7e5048c306e3212ac57dbdecc1"
+    },
+    {
+      "path": "assets/history/evidence/img01-nigali-sagar.jpg",
+      "bytes": 113738,
+      "sha256": "ec85e40ebefa93a59d6568cae916bd57c9e07ddc53c7e8bfab4e0969d19d9614"
+    },
+    {
+      "path": "assets/history/evidence/img01-rummindei-inscription.jpg",
+      "bytes": 219915,
+      "sha256": "6e794530f75302158fd91e592579b1fda0d14276582c498e8984cb047d4a01d6"
+    },
+    {
+      "path": "assets/history/evidence/img01-sarnath-edict.jpg",
+      "bytes": 238721,
+      "sha256": "3acf8b0c998d9f7af744883735df0c92d4785a997dd6f3a8ff63e80209ecf3fa"
+    },
+    {
+      "path": "assets/history/evidence/img02-gandhara-bl-or14915.jpg",
+      "bytes": 365019,
+      "sha256": "d35005c0ef015146bff6733ad19c14fb886da860dbbb37d4293576505df96f84"
+    },
+    {
+      "path": "assets/history/evidence/img03-abhayagiri.jpg",
+      "bytes": 193255,
+      "sha256": "506997a67b6080d3bea5db3e8502d4eb32f414e59c1a0e27148a67185244cddd"
+    },
+    {
+      "path": "assets/history/evidence/img04-jetavanaramaya.jpg",
+      "bytes": 68925,
+      "sha256": "cb420b36880f0d32e70a5275acfaf9d8f21fee52ca619e2fa4a27b81a3c73492"
+    },
+    {
+      "path": "assets/history/evidence/img05-platform-sutra-1310.jpg",
+      "bytes": 342496,
+      "sha256": "3e147080f82762c45f72ccb04323189dab1d33b3603914467e9fdb93579de440"
+    },
+    {
+      "path": "assets/history/evidence/img06-bodhidharma-met.jpg",
+      "bytes": 210122,
+      "sha256": "a2fed4d97f5b4ccf4883b341a8de684ea13cb32ac8e98ff23e511d40f1443a4d"
+    },
+    {
+      "path": "assets/history/evidence/img07-nalanda.jpg",
+      "bytes": 266698,
+      "sha256": "552fc19c20bea258d3a4a4c1017606be1e79d133c86b3ce03257566bfde77f03"
+    },
+    {
+      "path": "assets/history/evidence/img08-vikramashila.jpg",
+      "bytes": 225157,
+      "sha256": "75b34113c1cb725ca26367cb23599a9ad102b51e31705c6b9ba859a4163a85a5"
+    },
+    {
+      "path": "assets/history/evidence/img09-longshan-1900s.jpg",
+      "bytes": 215482,
+      "sha256": "ea1fce9458851bbe1de144a48ed105ac5ad5c432d9ffab09b38908b047719397"
+    },
+    {
+      "path": "assets/history/evidence/img10-honganji-1932.jpg",
+      "bytes": 214055,
+      "sha256": "387f94855b83b9d810d9be07465f80352a6f593658ab1be396556ef258e2a741"
+    },
+    {
+      "path": "assets/history/evidence/img11-foguangshan.jpg",
+      "bytes": 224973,
+      "sha256": "d9d0425cd9f0f0d14d184df4d5e21222464f9857d50825bd2dc6b2d6f97b6622"
+    },
+    {
+      "path": "assets/history/evidence/img12-tzuchi-hospital.jpg",
+      "bytes": 258641,
+      "sha256": "23a25c550b38632f8d600e73ee29aaa80529010d275fb67b583f66504df4a1cb"
+    },
+    {
+      "path": "assets/history/history.css",
+      "bytes": 36510,
+      "sha256": "ffcb4ef2d2ac4bdc0b5bf1608c636fcf184f4810b015133fd8f0c2c7a4a8a0fc"
+    },
+    {
+      "path": "assets/history/history.js",
+      "bytes": 162774,
+      "sha256": "999bd8f744720646de7bcd7792f283902fa429d0ae11b3d62742c421a25ab587"
+    },
+    {
+      "path": "assets/history/illustrations/act1-diorama.webp",
+      "bytes": 53708,
+      "sha256": "4dfee37d368befc52586e0a1f0ccba0e7d4be66831bc03beb5d8d2590d2d6c33"
+    },
+    {
+      "path": "assets/history/illustrations/act2-diorama.webp",
+      "bytes": 49134,
+      "sha256": "e613fd5cad6ac157b6faa692e3296cdb155742c6ecb53981d85a57cb3fe3919d"
+    },
+    {
+      "path": "assets/history/illustrations/act3-diorama.webp",
+      "bytes": 77994,
+      "sha256": "2216a65cf7c0b722cc96fe01ea33a1421674d49cae1d826aae5263b4e4c61828"
+    },
+    {
+      "path": "assets/history/illustrations/act4-diorama.webp",
+      "bytes": 63032,
+      "sha256": "9a5c768c246cd879fbcd1fdcd63d485eb9e8d321c9fc5cf70c8ad851e79b6451"
+    },
+    {
+      "path": "assets/history/illustrations/hero-diorama.webp",
+      "bytes": 98878,
+      "sha256": "b44bad22b1e16be52afa64d4f9d9444c8991310484f7de2d9b522c584203e89d"
+    },
+    {
+      "path": "assets/history/illustrations/s01-visitors.webp",
+      "bytes": 179456,
+      "sha256": "176d9231a33860653feacfbd7222ae912a8cbf10c2083e4125e2a3519e72cd46"
+    },
+    {
+      "path": "assets/history/illustrations/s02-workshop.webp",
+      "bytes": 203060,
+      "sha256": "6c162faab580cbfcb13a9ca92ff6c166c1ef8cd97571faed0d0cdae10b4053bd"
+    },
+    {
+      "path": "assets/history/illustrations/s04-town-square.webp",
+      "bytes": 254222,
+      "sha256": "6b39a52e6c566d69017709873b889fa137f5712f6b735e000d3015b6cebfc127"
+    },
+    {
+      "path": "assets/history/illustrations/s05-elephant-king.webp",
+      "bytes": 203068,
+      "sha256": "845721afd18b6937040780831ca80cd363d3b97022f0b2d2405ad5ed4a5ddc67"
+    },
+    {
+      "path": "assets/history/illustrations/s05-mirror-triptych.webp",
+      "bytes": 195492,
+      "sha256": "64bad99d8ce4cb812fc2a7acfd1383950afca754773f5ef99c0a46d13344d5ae"
+    },
+    {
+      "path": "assets/history/illustrations/s05-rahula-courtyard.webp",
+      "bytes": 107114,
+      "sha256": "5130622b155b3b66644f1aaec92e277c75ce4e5d974a43ffb6f006f1417a736c"
+    },
+    {
+      "path": "assets/history/illustrations/s06-two-paths.webp",
+      "bytes": 237052,
+      "sha256": "b4d7f5f8c0325a5bc8a8770760a1c828e49f28cad8d71d7143511143a3b10129"
+    },
+    {
+      "path": "assets/history/illustrations/s09-village-circle.webp",
+      "bytes": 234550,
+      "sha256": "17e66fb2ea00f6542675764500f95b4c1c9f38d0a7242ad89e59994fa8783205"
+    },
+    {
+      "path": "assets/history/illustrations/s15-china-arrival.webp",
+      "bytes": 184312,
+      "sha256": "9667be9b583ee7baf77c1004d778928b49f782db2698ba77ed7adc2e40661b80"
+    },
+    {
+      "path": "assets/history/illustrations/s16-song-library.webp",
+      "bytes": 149410,
+      "sha256": "36d0468dc21168f425cc99f7f7de68fb6ccc2fd7f0519752bc33f7e2f00a0cb3"
+    },
+    {
+      "path": "assets/history/research.js",
+      "bytes": 3723,
+      "sha256": "467eb0c47c02fcab9b10bc47683c6cf2904006f8aa929630e9e992cf0096b8ea"
+    },
+    {
+      "path": "history-research.html",
+      "bytes": 474629,
+      "sha256": "b96f2a9619cca68ec79a2aa3f5088ed9d1231579b7a8d38d98ddfb3b1088ee07"
+    },
+    {
+      "path": "history.html",
+      "bytes": 284883,
+      "sha256": "e1a312857f027cca0092bac3cd305c68abdd45343fffef4b088371ffcfc50453"
+    },
+    {
+      "path": "index.html",
+      "bytes": 588275,
+      "sha256": "ffd7e97ee3bca2813d1270166c5a0a993b1a440e14ef68c4bdaef0a392b32808"
+    },
+    {
+      "path": "merit.html",
+      "bytes": 92638,
+      "sha256": "58dd89206f78e01cbed786a3837fe425d9298ae138abca5e6fd4f95b093b9481"
+    },
+    {
+      "path": "social-history-research.png",
+      "bytes": 46586,
+      "sha256": "0755dcbbfdc829d3bb550f1f6a38e70c77bddc858c2ac3cf82376e90da6baa93"
+    },
+    {
+      "path": "social-history.png",
+      "bytes": 47677,
+      "sha256": "cfcbf042b98eb0d94bf5e1f35505e767eaff113c7175cbe17b3eada4732400c4"
+    },
+    {
+      "path": "social-index.png",
+      "bytes": 51011,
+      "sha256": "7ed2c75cc703c8c66bea24f455d52f843998ee449466f400df8c05a5b7982dd0"
+    },
+    {
+      "path": "social-merit.png",
+      "bytes": 47100,
+      "sha256": "1a3060325d7e769ba68628559900e7d3cd7e99ba1f1ee4d7200604924dd76856"
+    }
+  ]
+}
