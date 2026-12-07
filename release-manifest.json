@@ -1,11 +1,11 @@
 {
   "sourceRepo": "t14210184/The-Naked-Dhamma",
   "sourceBranch": "feature/history-v2-evidence-museum",
-  "commitSha": "de42871f50305362d23242bd9b58112b127105ac",
+  "commitSha": "b16593777d9d273129188bf5387d5812bfc3d953",
   "channel": "candidate-preview",
-  "generatedAt": "2026-12-07T06:15:25.704Z",
+  "generatedAt": "2026-12-07T06:40:00.875Z",
   "fileCount": 18,
-  "bundleSha256": "d7ed7f5c59d53dee8d011ce77aa8b20348aa4622424ceff97bfc78133a98ff19",
+  "bundleSha256": "4e30d59a0fec256ba3ca0aebab47b277ea6b9fcca6f12372673bb6a2a75e6a5d",
   "files": [
     {
       "path": ".nojekyll",
@@ -74,8 +74,8 @@
     },
     {
       "path": "r9-history.js",
-      "bytes": 325184,
-      "sha256": "de415c1dbe0a822a3c311dee08ccbce139c3794067ea6a9731e86838b5d11ff4"
+      "bytes": 330268,
+      "sha256": "6720befaeb0ef8fc672e1f91349a2d622619d81270db541cfd2cf4ee3b4faa64"
     },
     {
       "path": "social-history-research.png",
